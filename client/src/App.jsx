@@ -3,6 +3,7 @@ import { Flame, Mic, PenLine, ShieldCheck, Target, RotateCcw } from 'lucide-reac
 import Onboarding from './components/Onboarding';
 import { fetchUsage, generateRoadmap } from './services/api';
 import WritingPractice from './components/WritingPractice';
+import SpeakingPractice from './components/SpeakingPractice';
 
 const LABELS = {
   interview: 'Interview Practice',
@@ -18,7 +19,7 @@ export default function App() {
   const [roadmap, setRoadmap] = useState(null);
   const [usage, setUsage] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [activeView, setActiveView] = useState('journey'); // 'journey' | 'writing'
+  const [activeView, setActiveView] = useState('journey'); // 'journey' | 'writing' | 'speaking'
 
   useEffect(() => {
     fetchUsage().then(setUsage).catch(() => setUsage(null));
@@ -92,6 +93,11 @@ export default function App() {
             onBack={() => setActiveView('journey')}
             onUsageChange={() => fetchUsage().then(setUsage).catch(() => {})}
           />
+        ) : activeView === 'speaking' ? (
+          <SpeakingPractice
+            onBack={() => setActiveView('journey')}
+            onUsageChange={() => fetchUsage().then(setUsage).catch(() => {})}
+          />
         ) : (
           <div className="space-y-8">
             {/* My Journey Daily Tasks */}
@@ -106,7 +112,10 @@ export default function App() {
               </div>
 
               <div className="grid md:grid-cols-3 gap-4">
-                <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:border-indigo-300 transition">
+                <div
+                  onClick={() => setActiveView('speaking')}
+                  className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:border-indigo-300 transition cursor-pointer"
+                >
                   <div className="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center mb-3">
                     <Mic className="w-5 h-5" />
                   </div>

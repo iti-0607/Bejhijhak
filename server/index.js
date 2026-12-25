@@ -2,7 +2,6 @@ require('dotenv').config();
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
-const { getTotalConsumed, HARD_LIMIT, USE_MOCK } = require('./services/aiService');
 const { generateRoadmapPriorities } = require('./services/roadmapEngine');
 const { runWithCreditGuard, getTotalConsumed, HARD_LIMIT, USE_MOCK } = require('./services/aiService');
 const CreditLedger = require('./models/CreditLedger');
@@ -97,6 +96,59 @@ app.post('/api/practice/writing', async (req, res) => {
       liveFn: async () => {
         // Placeholder: we will plug Sarvam LLM call here once UI is finalized
         throw new Error('Live Sarvam LLM not wired yet. Keep USE_MOCK_AI=true for now.');
+      },
+    });
+
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Speaking Practice Coaching endpoint (credit-guarded)
+app.post('/api/practice/speaking', async (req, res) => {
+  try {
+    const {
+      transcript = '',
+      durationSeconds = 0,
+      fillerCount = 0,
+      scenario = 'Interview Intro Challenge',
+    } = req.body;
+
+    if (!transcript.trim()) {
+      return res.status(400).json({ error: 'No speech transcript received.' });
+    }
+
+    const words = transcript.trim().split(/\s+/).length;
+    const wpm = durationSeconds > 0 ? Math.round((words / durationSeconds) * 60) : 0;
+
+    const result = await runWithCreditGuard({
+      service: 'llm',
+      feature: 'interview_speaking_coach',
+      estimatedCredits: Number(process.env.EST_COST_LLM || 1),
+      mockFn: async () => {
+        const penalty = fillerCount * 6 + (wpm > 170 ? 8 : 0) + (wpm < 95 && wpm > 0 ? 6 : 0);
+        const confidenceScore = Math.max(48, Math.min(96, 92 - penalty));
+
+        return {
+          confidenceScore,
+          metrics: { words, durationSeconds, wpm, fillerCount },
+          upgradedVersion: transcript
+            .replace(/\b(um|uh|basically|like|actually|you know)\b,?\s*/gi, '')
+            .replace(/\s{2,}/g, ' ')
+            .trim(),
+          oneActionTip:
+            fillerCount > 1
+              ? `Try pausing silently for 1 second instead of saying fillers (${fillerCount} detected). Silence sounds confident.`
+              : wpm > 170
+              ? 'You are speaking a bit fast. Slow down slightly on key numbers and outcomes.'
+              : 'Strong pacing! End your answer with one clear result or impact statement.',
+          scenario,
+        };
+      },
+      liveFn: async () => {
+        // Placeholder: we will plug Sarvam Saaras + LLM + Bulbul here next
+        throw new Error('Live Sarvam pipeline not enabled yet. Keep USE_MOCK_AI=true.');
       },
     });
 
