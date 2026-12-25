@@ -1,4 +1,3 @@
-@"
 # Bejhijhak — Speak English Bejhijhak
 
 An AI-powered personalised English communication development platform built for the **Sarvam AI Year-End Hackathon**.
@@ -14,4 +13,3 @@ Help people become confident, fluent, and professionally capable English communi
 
 ## Status
 Initial repository setup — Day 1.
-"@ | Out-File -FilePath README.md -Encoding utf8
