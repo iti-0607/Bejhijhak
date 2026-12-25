@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Flame, Mic, PenLine, ShieldCheck, Target, RotateCcw } from 'lucide-react';
 import Onboarding from './components/Onboarding';
 import { fetchUsage, generateRoadmap } from './services/api';
+import WritingPractice from './components/WritingPractice';
 
 const LABELS = {
   interview: 'Interview Practice',
@@ -17,6 +18,7 @@ export default function App() {
   const [roadmap, setRoadmap] = useState(null);
   const [usage, setUsage] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [activeView, setActiveView] = useState('journey'); // 'journey' | 'writing'
 
   useEffect(() => {
     fetchUsage().then(setUsage).catch(() => setUsage(null));
@@ -28,6 +30,7 @@ export default function App() {
       const result = await generateRoadmap(data);
       setProfile(data);
       setRoadmap(result.distribution);
+      setActiveView('journey');
     } catch (err) {
       console.error('Roadmap error:', err);
     } finally {
@@ -56,7 +59,11 @@ export default function App() {
             )}
             {profile && (
               <button
-                onClick={() => { setProfile(null); setRoadmap(null); }}
+                onClick={() => {
+                  setProfile(null);
+                  setRoadmap(null);
+                  setActiveView('journey');
+                }}
                 className="text-slate-500 hover:text-slate-800 inline-flex items-center gap-1"
               >
                 <RotateCcw className="w-3.5 h-3.5" /> Reset
@@ -80,6 +87,11 @@ export default function App() {
             <Onboarding onComplete={handleOnboardingComplete} />
             {loading && <p className="text-center text-sm text-indigo-600">Generating your roadmap...</p>}
           </div>
+        ) : activeView === 'writing' ? (
+          <WritingPractice
+            onBack={() => setActiveView('journey')}
+            onUsageChange={() => fetchUsage().then(setUsage).catch(() => {})}
+          />
         ) : (
           <div className="space-y-8">
             {/* My Journey Daily Tasks */}
@@ -105,7 +117,10 @@ export default function App() {
                   </p>
                 </div>
 
-                <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:border-indigo-300 transition">
+                <div
+                  onClick={() => setActiveView('writing')}
+                  className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:border-rose-300 transition cursor-pointer"
+                >
                   <div className="w-9 h-9 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center mb-3">
                     <PenLine className="w-5 h-5" />
                   </div>
@@ -116,7 +131,7 @@ export default function App() {
                   </p>
                 </div>
 
-                <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:border-indigo-300 transition">
+                <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:border-emerald-300 transition">
                   <div className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3">
                     <Target className="w-5 h-5" />
                   </div>
