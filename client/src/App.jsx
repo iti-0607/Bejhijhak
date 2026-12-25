@@ -1,122 +1,162 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useState } from 'react';
+import { Flame, Mic, PenLine, ShieldCheck, Target, RotateCcw } from 'lucide-react';
+import Onboarding from './components/Onboarding';
+import { fetchUsage, generateRoadmap } from './services/api';
 
-function App() {
-  const [count, setCount] = useState(0)
+const LABELS = {
+  interview: 'Interview Practice',
+  presentation: 'Presentation Skills',
+  gd: 'Group Discussion',
+  workplace: 'Workplace Communication',
+  everyday: 'Everyday Conversation',
+  writing: 'Professional Writing',
+};
+
+export default function App() {
+  const [profile, setProfile] = useState(null);
+  const [roadmap, setRoadmap] = useState(null);
+  const [usage, setUsage] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    fetchUsage().then(setUsage).catch(() => setUsage(null));
+  }, []);
+
+  const handleOnboardingComplete = async (data) => {
+    setLoading(true);
+    try {
+      const result = await generateRoadmap(data);
+      setProfile(data);
+      setRoadmap(result.distribution);
+    } catch (err) {
+      console.error('Roadmap error:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div className="min-h-screen bg-slate-50 text-slate-900">
+      <header className="bg-white border-b border-slate-200 sticky top-0 z-10">
+        <div className="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between">
+          <div>
+            <h1 className="text-xl font-bold text-indigo-700 tracking-tight">Bejhijhak</h1>
+            <p className="text-xs text-slate-500">Speak English Bejhijhak</p>
+          </div>
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+          <div className="flex items-center gap-3 text-xs">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 font-medium border border-amber-200">
+              <Flame className="w-3.5 h-3.5" /> 1-day streak
+            </span>
+            {usage && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-medium border border-emerald-200">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                {usage.consumed}/{usage.hardLimit} credits {usage.mockMode ? '(Mock)' : '(Live)'}
+              </span>
+            )}
+            {profile && (
+              <button
+                onClick={() => { setProfile(null); setRoadmap(null); }}
+                className="text-slate-500 hover:text-slate-800 inline-flex items-center gap-1"
+              >
+                <RotateCcw className="w-3.5 h-3.5" /> Reset
+              </button>
+            )}
+          </div>
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+      </header>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      <main className="max-w-5xl mx-auto px-4 py-8">
+        {!profile ? (
+          <div className="space-y-6">
+            <div className="text-center max-w-xl mx-auto">
+              <h2 className="text-3xl font-bold text-slate-900">
+                Confidence in English, built around your goals
+              </h2>
+              <p className="text-slate-600 mt-2">
+                No boring grammar drills. Get a personalised daily journey for interviews, presentations, and leadership conversations.
+              </p>
+            </div>
+            <Onboarding onComplete={handleOnboardingComplete} />
+            {loading && <p className="text-center text-sm text-indigo-600">Generating your roadmap...</p>}
+          </div>
+        ) : (
+          <div className="space-y-8">
+            {/* My Journey Daily Tasks */}
+            <section>
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h2 className="text-2xl font-bold text-slate-900">My Journey</h2>
+                  <p className="text-sm text-slate-600">
+                    Tailored for {profile.dailyMins} mins/day • {profile.language === 'hinglish' ? 'English + Hinglish cues' : 'Simple English'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid md:grid-cols-3 gap-4">
+                <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:border-indigo-300 transition">
+                  <div className="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center mb-3">
+                    <Mic className="w-5 h-5" />
+                  </div>
+                  <div className="text-xs font-medium text-indigo-600 mb-1">3 min • Speaking</div>
+                  <h3 className="font-semibold text-slate-900">Interview Intro Challenge</h3>
+                  <p className="text-sm text-slate-500 mt-1">
+                    Explain your favorite project in 60 seconds without apologizing or rushing.
+                  </p>
+                </div>
+
+                <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:border-indigo-300 transition">
+                  <div className="w-9 h-9 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center mb-3">
+                    <PenLine className="w-5 h-5" />
+                  </div>
+                  <div className="text-xs font-medium text-rose-600 mb-1">4 min • Unaided Writing</div>
+                  <h3 className="font-semibold text-slate-900">Upgrade a Manager Update</h3>
+                  <p className="text-sm text-slate-500 mt-1">
+                    Write your draft first. We'll highlight hedging words and keep your own voice.
+                  </p>
+                </div>
+
+                <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:border-indigo-300 transition">
+                  <div className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3">
+                    <Target className="w-5 h-5" />
+                  </div>
+                  <div className="text-xs font-medium text-emerald-600 mb-1">2 min • Quick Win</div>
+                  <h3 className="font-semibold text-slate-900">Say It Like a Leader</h3>
+                  <p className="text-sm text-slate-500 mt-1">
+                    Replace "Sorry to bother you, I just wanted to ask..." with crisp phrasing.
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            {/* Dynamic Roadmap Priorities */}
+            <section className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+              <h3 className="text-lg font-bold text-slate-900 mb-1">Your Personalised Priority Mix</h3>
+              <p className="text-sm text-slate-500 mb-5">
+                Calculated dynamically from your goals, deadlines, and speaking comfort.
+              </p>
+
+              <div className="space-y-4">
+                {roadmap &&
+                  Object.entries(roadmap).map(([key, pct]) => (
+                    <div key={key}>
+                      <div className="flex justify-between text-sm mb-1">
+                        <span className="font-medium text-slate-800">{LABELS[key] || key}</span>
+                        <span className="font-semibold text-indigo-700">{pct}%</span>
+                      </div>
+                      <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-indigo-600 rounded-full transition-all duration-500"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            </section>
+          </div>
+        )}
+      </main>
+    </div>
+  );
 }
-
-export default App
