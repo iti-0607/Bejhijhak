@@ -1,1 +1,25 @@
 @import "tailwindcss";
+
+@theme {
+  --font-display: "Fredoka", system-ui, sans-serif;
+  --font-sans: "Nunito", system-ui, sans-serif;
+
+  /* Tight, high-contrast Bejhijhak Palette */
+  --color-cream: #FFF7EC;
+  --color-saffron: #FF5C00;
+  --color-saffron-dark: #CC4900;
+  --color-mango: #FFB800;
+  --color-teal: #0B7A75;
+  --color-teal-dark: #075854;
+  --color-ink: #1E1410;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--color-cream);
+  color: var(--color-ink);
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-display);
+}
