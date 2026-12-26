@@ -177,6 +177,40 @@ function detectHedging(text) {
   return HEDGING_WORDS.filter((phrase) => lower.includes(phrase));
 }
 
+// Sarvam AI LLM helper (credit-guarded by caller)
+async function callSarvamLLM(systemPrompt, userPrompt) {
+  const apiKey = process.env.SARVAM_API_KEY;
+  if (!apiKey) {
+    throw new Error('SARVAM_API_KEY is missing in server/.env');
+  }
+
+  const response = await fetch('https://api.sarvam.ai/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'api-subscription-key': apiKey,
+    },
+    body: JSON.stringify({
+      model: 'sarvam-105b',
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userPrompt },
+      ],
+      temperature: 0.4,
+      response_format: { type: 'json_object' },
+    }),
+  });
+
+  if (!response.ok) {
+    const errText = await response.text();
+    throw new Error(`Sarvam API error (${response.status}): ${errText}`);
+  }
+
+  const data = await response.json();
+  const content = data?.choices?.[0]?.message?.content || '{}';
+  return JSON.parse(content);
+}
+
 // Unaided Writing Coaching endpoint (credit-guarded)
 app.post('/api/practice/writing', requireAuth, async (req, res) => {
   try {
@@ -209,7 +243,26 @@ app.post('/api/practice/writing', requireAuth, async (req, res) => {
         wordCount,
       }),
       liveFn: async () => {
-        throw new Error('Live Sarvam LLM not wired yet. Keep USE_MOCK_AI=true for now.');
+        const systemPrompt = `You are Bejhijhak, an encouraging English confidence coach for Indian students and young professionals.
+Coach the user's OWN draft without replacing their voice.
+Return ONLY valid JSON with these exact keys:
+{
+  "confidenceScore": number (0 to 100),
+  "hedgingTriggers": array of weak/apologetic phrases found in the draft,
+  "upgradedVersion": "a sharper, confident rewrite keeping the user's meaning",
+  "oneActionTip": "one concise, practical tip for their next retry"
+}`;
+        const userPrompt = `Scenario: ${scenario}\nUser's draft:\n"${draft}"`;
+        const parsed = await callSarvamLLM(systemPrompt, userPrompt);
+
+        return {
+          confidenceScore: Number(parsed.confidenceScore) || 75,
+          hedgingTriggers: Array.isArray(parsed.hedgingTriggers) ? parsed.hedgingTriggers : hedgingFound,
+          upgradedVersion: parsed.upgradedVersion || draft,
+          oneActionTip: parsed.oneActionTip || 'Lead directly with your main point.',
+          scenario,
+          wordCount,
+        };
       },
     });
 
@@ -261,7 +314,23 @@ app.post('/api/practice/speaking', requireAuth, async (req, res) => {
         };
       },
       liveFn: async () => {
-        throw new Error('Live Sarvam pipeline not enabled yet. Keep USE_MOCK_AI=true.');
+        const systemPrompt = `You are Bejhijhak, an encouraging interview speaking coach for Indian students and young professionals.
+Return ONLY valid JSON with these exact keys:
+{
+  "confidenceScore": number (0 to 100),
+  "upgradedVersion": "a crisp, filler-free version keeping the user's own voice",
+  "oneActionTip": "one concise tip focused on pacing, fillers, or impact"
+}`;
+        const userPrompt = `Scenario: ${scenario}\nTranscript: "${transcript}"\nMetrics: ${words} words, ${durationSeconds}s, ${wpm} WPM, ${fillerCount} filler words detected.`;
+        const parsed = await callSarvamLLM(systemPrompt, userPrompt);
+
+        return {
+          confidenceScore: Number(parsed.confidenceScore) || 75,
+          metrics: { words, durationSeconds, wpm, fillerCount },
+          upgradedVersion: parsed.upgradedVersion || transcript,
+          oneActionTip: parsed.oneActionTip || 'Pause silently instead of using filler words.',
+          scenario,
+        };
       },
     });
 
