@@ -4,7 +4,9 @@ import LandingPage from './components/LandingPage';
 import Onboarding from './components/Onboarding';
 import WritingPractice from './components/WritingPractice';
 import SpeakingPractice from './components/SpeakingPractice';
+import LeaderDrill from './components/LeaderDrill';
 import AuthModal from './components/AuthModal';
+import UsageModal from './components/UsageModal';
 import { fetchMe, fetchUsage, generateRoadmap } from './services/api';
 
 const LABELS = {
@@ -31,9 +33,10 @@ export default function App() {
   const [roadmap, setRoadmap] = useState(null);
   const [usage, setUsage] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [activeView, setActiveView] = useState('journey'); // 'journey' | 'writing' | 'speaking'
+  const [activeView, setActiveView] = useState('journey'); // 'journey' | 'writing' | 'speaking' | 'leader'
   const [user, setUser] = useState(null);
   const [showAuth, setShowAuth] = useState(false);
+  const [showUsage, setShowUsage] = useState(false);
 
   useEffect(() => {
     const token = localStorage.getItem('bejhijhak_token');
@@ -104,10 +107,13 @@ export default function App() {
                     <Flame className="w-3.5 h-3.5 text-saffron" /> 1-day streak
                   </span>
                   {usage && (
-                    <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-teal-50 text-teal-dark border-2 border-teal-200">
+                    <button
+                      onClick={() => setShowUsage(true)}
+                      className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-teal-50 hover:bg-teal-100 text-teal-dark border-2 border-teal-200 cursor-pointer transition"
+                    >
                       <ShieldCheck className="w-3.5 h-3.5" />
                       {usage.consumed}/{usage.hardLimit} {usage.mockMode ? '(Mock)' : '(Live)'}
-                    </span>
+                    </button>
                   )}
                   <button
                     onClick={() => {
@@ -165,6 +171,8 @@ export default function App() {
             onBack={() => setActiveView('journey')}
             onUsageChange={() => fetchUsage().then(setUsage).catch(() => {})}
           />
+        ) : activeView === 'leader' ? (
+          <LeaderDrill onBack={() => setActiveView('journey')} />
         ) : (
           <div className="space-y-8">
             <section>
@@ -213,7 +221,10 @@ export default function App() {
                   </p>
                 </div>
 
-                <div className="bg-white rounded-3xl border-2 border-teal-200 border-b-[5px] border-b-teal-300 p-6">
+                <div
+                  onClick={() => setActiveView('leader')}
+                  className="bg-white rounded-3xl border-2 border-teal-200 border-b-[5px] border-b-teal-300 p-6 hover:-translate-y-0.5 transition cursor-pointer"
+                >
                   <div className="w-11 h-11 rounded-2xl bg-mint text-white flex items-center justify-center mb-3 border-b-2 border-mint-dark">
                     <Target className="w-5 h-5" />
                   </div>
@@ -275,6 +286,10 @@ export default function App() {
             fetchUsage().then(setUsage).catch(() => {});
           }}
         />
+      )}
+
+      {showUsage && (
+        <UsageModal usage={usage} onClose={() => setShowUsage(false)} />
       )}
     </div>
   );
