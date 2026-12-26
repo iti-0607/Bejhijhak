@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Flame, Mic, PenLine, ShieldCheck, Target, RotateCcw, ArrowRight } from 'lucide-react';
+import { Flame, Mic, PenLine, ShieldCheck, Target, RotateCcw, LogOut } from 'lucide-react';
 import LandingPage from './components/LandingPage';
 import Onboarding from './components/Onboarding';
 import WritingPractice from './components/WritingPractice';
 import SpeakingPractice from './components/SpeakingPractice';
-import { fetchUsage, generateRoadmap } from './services/api';
+import AuthModal from './components/AuthModal';
+import { fetchMe, fetchUsage, generateRoadmap } from './services/api';
 
 const LABELS = {
   interview: 'Interview Practice',
@@ -31,10 +32,31 @@ export default function App() {
   const [usage, setUsage] = useState(null);
   const [loading, setLoading] = useState(false);
   const [activeView, setActiveView] = useState('journey'); // 'journey' | 'writing' | 'speaking'
+  const [user, setUser] = useState(null);
+  const [showAuth, setShowAuth] = useState(false);
 
   useEffect(() => {
-    fetchUsage().then(setUsage).catch(() => setUsage(null));
+    const token = localStorage.getItem('bejhijhak_token');
+    if (!token) return;
+    fetchMe()
+      .then(({ user }) => {
+        setUser(user);
+        if (user.profile) setProfile(user.profile);
+        if (user.roadmap) setRoadmap(user.roadmap);
+        fetchUsage().then(setUsage).catch(() => {});
+      })
+      .catch(() => localStorage.removeItem('bejhijhak_token'));
   }, []);
+
+  const handleLogout = () => {
+    localStorage.removeItem('bejhijhak_token');
+    setUser(null);
+    setProfile(null);
+    setRoadmap(null);
+    setUsage(null);
+    setShowOnboarding(false);
+    setActiveView('journey');
+  };
 
   const handleOnboardingComplete = async (data) => {
     setLoading(true);
@@ -52,7 +74,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-cream text-ink">
-      {/* Playful Navbar */}
+      {/* Navbar */}
       <header className="bg-white/90 backdrop-blur border-b-2 border-ink/10 sticky top-0 z-10">
         <div className="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between">
           <button
@@ -65,48 +87,57 @@ export default function App() {
             <h1 className="font-display text-2xl font-bold text-saffron tracking-tight leading-none">
               Bejhijhak
             </h1>
-            <p className="text-[11px] font-bold text-ink/50 tracking-wide uppercase">
-              Speak English Bejhijhak
-            </p>
           </button>
 
-          <div className="flex items-center gap-2.5 text-xs font-bold">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-100 text-amber-800 border-2 border-amber-300">
-              <Flame className="w-3.5 h-3.5 text-saffron" /> 1-day streak
-            </span>
-            {usage && (
-              <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-teal-50 text-mint-dark border-2 border-teal-200">
-                <ShieldCheck className="w-3.5 h-3.5" />
-                {usage.consumed}/{usage.hardLimit} {usage.mockMode ? '(Mock)' : '(Live)'}
-              </span>
-            )}
-            {profile ? (
+          {!user ? (
+            <button
+              onClick={() => setShowAuth(true)}
+              className="px-4 py-2 rounded-xl bg-white border-2 border-ink/15 hover:border-ink/30 text-ink font-display font-semibold text-sm cursor-pointer transition"
+            >
+              Sign In
+            </button>
+          ) : (
+            <div className="flex items-center gap-2.5 text-xs font-bold">
+              {profile && (
+                <>
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-100 text-amber-800 border-2 border-amber-300">
+                    <Flame className="w-3.5 h-3.5 text-saffron" /> 1-day streak
+                  </span>
+                  {usage && (
+                    <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-teal-50 text-teal-dark border-2 border-teal-200">
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      {usage.consumed}/{usage.hardLimit} {usage.mockMode ? '(Mock)' : '(Live)'}
+                    </span>
+                  )}
+                  <button
+                    onClick={() => {
+                      setProfile(null);
+                      setRoadmap(null);
+                      setShowOnboarding(true);
+                      setActiveView('journey');
+                    }}
+                    className="text-ink/60 hover:text-ink inline-flex items-center gap-1 px-2 cursor-pointer"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" /> Reset
+                  </button>
+                </>
+              )}
               <button
-                onClick={() => {
-                  setProfile(null);
-                  setRoadmap(null);
-                  setShowOnboarding(false);
-                  setActiveView('journey');
-                }}
-                className="text-ink/60 hover:text-ink inline-flex items-center gap-1 px-2 cursor-pointer"
+                onClick={handleLogout}
+                className="text-rose-600 hover:text-rose-700 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 cursor-pointer"
               >
-                <RotateCcw className="w-3.5 h-3.5" /> Reset
+                <LogOut className="w-3.5 h-3.5" /> Logout
               </button>
-            ) : !showOnboarding ? (
-              <button
-                onClick={() => setShowOnboarding(true)}
-                className="px-4 py-2 rounded-xl bg-saffron border-b-2 border-saffron-dark text-white font-display font-bold text-sm flex items-center gap-1 cursor-pointer"
-              >
-                Start <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            ) : null}
-          </div>
+            </div>
+          )}
         </div>
       </header>
 
       <main className="max-w-5xl mx-auto px-4 py-8">
         {!profile && !showOnboarding ? (
-          <LandingPage onStart={() => setShowOnboarding(true)} />
+          <LandingPage
+            onStart={() => (user ? setShowOnboarding(true) : setShowAuth(true))}
+          />
         ) : !profile ? (
           <div className="space-y-6">
             <div className="text-center max-w-xl mx-auto">
@@ -231,6 +262,20 @@ export default function App() {
           </div>
         )}
       </main>
+
+      {showAuth && (
+        <AuthModal
+          onClose={() => setShowAuth(false)}
+          onAuthSuccess={(loggedInUser) => {
+            setUser(loggedInUser);
+            setShowAuth(false);
+            if (loggedInUser.profile) setProfile(loggedInUser.profile);
+            if (loggedInUser.roadmap) setRoadmap(loggedInUser.roadmap);
+            else setShowOnboarding(true);
+            fetchUsage().then(setUsage).catch(() => {});
+          }}
+        />
+      )}
     </div>
   );
 }

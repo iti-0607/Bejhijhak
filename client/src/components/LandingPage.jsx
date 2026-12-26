@@ -1,16 +1,12 @@
-import { ArrowRight, Flame, Mic, PenLine, Users, CheckCircle2 } from 'lucide-react';
+import { ArrowRight, Mic, PenLine, Users } from 'lucide-react';
+import heroImg from '../assets/image.png';
 
 export default function LandingPage({ onStart }) {
   return (
-    <div className="space-y-10 pb-10">
+    <div className="space-y-12 pb-10">
       {/* Hero Section */}
-      <section className="grid lg:grid-cols-12 gap-8 items-center pt-4">
-        <div className="lg:col-span-7 space-y-5">
-          {/* Clean desi pill — no sparkle icon */}
-          <div className="inline-block px-4 py-1.5 rounded-full bg-white border-2 border-ink/15 text-ink font-extrabold text-xs tracking-wide uppercase">
-            Ab English rukawat nahi banegi
-          </div>
-
+      <section className="grid lg:grid-cols-12 gap-10 items-center pt-6">
+        <div className="lg:col-span-6 space-y-6">
           <h1 className="font-display text-5xl sm:text-6xl font-bold tracking-tight leading-[1.06] text-ink">
             Speak English <br />
             <span className="text-saffron relative inline-block">
@@ -30,97 +26,87 @@ export default function LandingPage({ onStart }) {
             </span>
           </h1>
 
-          <p className="text-lg sm:text-xl text-ink/80 font-bold max-w-xl leading-relaxed">
-            Dimag mein idea solid hai, bas English mein bolte waqt{' '}
-            <span className="text-saffron">jhijhak</span> aa jaati hai?
-          </p>
-          <p className="text-base text-ink/65 font-semibold max-w-xl -mt-2">
-            Interviews, presentations, aur team meetings ke liye daily practice — apni aawaaz
-            mein, bina kisi tension ke.
+          <p className="text-lg sm:text-xl text-ink font-bold max-w-lg leading-relaxed">
+            Dimag mein idea solid hai, bas English mein bolte waqt jhijhak aa jaati hai?
           </p>
 
-          <div className="flex flex-wrap items-center gap-4 pt-2">
+          <p className="text-base text-ink/70 font-semibold max-w-lg -mt-2 leading-relaxed">
+            Your English should never decide how big you can dream. Practice interviews,
+            presentations, and daily conversations in your own voice — with zero tension.
+          </p>
+
+          <div className="space-y-2.5 pt-1">
             <button
               onClick={onStart}
-              className="px-8 py-4 rounded-2xl bg-saffron border-b-4 border-saffron-dark active:border-b-0 active:translate-y-1 text-white font-display text-xl font-bold flex items-center gap-2.5 cursor-pointer"
+              className="px-8 py-4 rounded-2xl bg-saffron border-b-4 border-saffron-dark active:border-b-0 active:translate-y-1 text-white font-display text-xl font-bold inline-flex items-center gap-2.5 cursor-pointer shadow-md shadow-orange-200/70"
             >
               Shuru Karo
               <ArrowRight className="w-5 h-5" />
             </button>
-            <span className="text-sm font-bold text-ink/60">
-              60 sec mein apna daily roadmap banao
-            </span>
+            <p className="text-sm font-semibold text-ink/60">
+              60 seconds mein apna daily roadmap banao
+            </p>
           </div>
         </div>
 
-        {/* High-Impact Before/After Hero Card (Instant "Aha!" moment) */}
-        <div className="lg:col-span-5">
-          <div className="bg-ink text-white rounded-3xl border-b-[6px] border-b-saffron p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-amber-300 font-bold text-xs uppercase tracking-wider">
-                <Flame className="w-4 h-4" /> Real Upgrade
-              </div>
-              <span className="px-2.5 py-1 rounded-full bg-white/10 text-white/90 text-xs font-extrabold">
-                Office Chat
-              </span>
-            </div>
+        {/* Clean Framed Hero Photo */}
+        <div className="lg:col-span-6">
+          <div className="relative bg-white p-2.5 rounded-3xl border-2 border-ink/10 shadow-xl shadow-orange-100/60">
+            <div className="relative overflow-hidden rounded-2xl aspect-[4/3]">
+              <img
+                src={heroImg}
+                alt="Confident young professional preparing for an interview"
+                className="w-full h-full object-cover object-top"
+              />
 
-            {/* Before */}
-            <div className="p-4 rounded-2xl bg-white/10 border border-white/10 space-y-1">
-              <div className="text-[11px] font-extrabold uppercase tracking-wider text-rose-300">
-                Pehle (Jhijhak ke saath)
+              {/* Top-left subtle pill */}
+              <div className="absolute top-3.5 left-3.5 px-3.5 py-1.5 rounded-full bg-teal-50/95 backdrop-blur border border-teal/25 text-teal-dark font-bold text-xs shadow-sm">
+                Interview &amp; Career Ready
               </div>
-              <p className="text-sm font-semibold text-white/80 leading-relaxed">
-                "Sorry to bother you sir, actually I just wanted to ask if maybe we can shift the meeting?"
-              </p>
-            </div>
 
-            {/* After */}
-            <div className="p-4 rounded-2xl bg-white text-ink space-y-1">
-              <div className="text-[11px] font-extrabold uppercase tracking-wider text-teal flex items-center gap-1">
-                <CheckCircle2 className="w-3.5 h-3.5" /> Ab (Bejhijhak)
+              {/* Bottom-left subtle pill */}
+              <div className="absolute bottom-3.5 left-3.5 px-3.5 py-1.5 rounded-full bg-amber-50/95 backdrop-blur border border-orange-200 text-saffron-dark font-bold text-xs shadow-sm">
+                Confidence Jump &bull; Bejhijhak
               </div>
-              <p className="text-sm font-bold text-ink leading-relaxed">
-                "Hi, can we move today's meeting to tomorrow morning?"
-              </p>
-            </div>
-
-            <div className="pt-1 flex items-center justify-between text-xs font-bold text-white/70">
-              <span>Same matlab. Zero apology.</span>
-              <span className="text-mango font-extrabold">+24 Confidence</span>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 3 Cohesive Product Pillars — No Stars/Sparkles */}
+      {/* 3 Cohesive Feature Cards */}
       <section className="grid md:grid-cols-3 gap-5">
-        <div className="bg-white rounded-3xl border-2 border-ink/10 border-b-[5px] border-b-saffron p-6 space-y-2">
-          <div className="w-11 h-11 rounded-2xl bg-orange-100 text-saffron flex items-center justify-center mb-3">
-            <Mic className="w-5 h-5" />
+        <div className="bg-orange-50/70 rounded-3xl border-2 border-orange-200/80 p-6 space-y-2.5">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-orange-100 text-saffron flex items-center justify-center shrink-0">
+              <Mic className="w-5 h-5" />
+            </div>
+            <h3 className="font-display text-lg font-bold text-ink">Bolke Practice Karo</h3>
           </div>
-          <h3 className="font-display text-xl font-bold text-ink">Bolke Practice Karo</h3>
-          <p className="text-sm font-semibold text-ink/65">
+          <p className="text-sm font-semibold text-ink/65 leading-relaxed">
             Interview aur presentation answers zor se bolo. Fillers pakdo, retry karo, aur fark khud dekho.
           </p>
         </div>
 
-        <div className="bg-white rounded-3xl border-2 border-ink/10 border-b-[5px] border-b-teal p-6 space-y-2">
-          <div className="w-11 h-11 rounded-2xl bg-teal-100 text-teal flex items-center justify-center mb-3">
-            <PenLine className="w-5 h-5" />
+        <div className="bg-teal-50/60 rounded-3xl border-2 border-teal-200/80 p-6 space-y-2.5">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-teal-100 text-teal flex items-center justify-center shrink-0">
+              <PenLine className="w-5 h-5" />
+            </div>
+            <h3 className="font-display text-lg font-bold text-ink">Pehle Khud Likho</h3>
           </div>
-          <h3 className="font-display text-xl font-bold text-ink">Pehle Khud Likho</h3>
-          <p className="text-sm font-semibold text-ink/65">
+          <p className="text-sm font-semibold text-ink/65 leading-relaxed">
             AI se copy-paste band. Pehle apna draft likho — hum sirf usko sharp aur confident banate hain.
           </p>
         </div>
 
-        <div className="bg-white rounded-3xl border-2 border-ink/10 border-b-[5px] border-b-mango p-6 space-y-2">
-          <div className="w-11 h-11 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mb-3">
-            <Users className="w-5 h-5" />
+        <div className="bg-amber-50/70 rounded-3xl border-2 border-amber-200/80 p-6 space-y-2.5">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+              <Users className="w-5 h-5" />
+            </div>
+            <h3 className="font-display text-lg font-bold text-ink">Roz 10 Min Ka Habit</h3>
           </div>
-          <h3 className="font-display text-xl font-bold text-ink">Roz 10 Min Ka Habit</h3>
-          <p className="text-sm font-semibold text-ink/65">
+          <p className="text-sm font-semibold text-ink/65 leading-relaxed">
             College aur office ke beech fit hone wale chhote challenges. No boring grammar lectures.
           </p>
         </div>
