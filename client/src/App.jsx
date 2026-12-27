@@ -205,6 +205,7 @@ export default function App() {
         ) : activeView === 'dashboard' ? (
           <ProfileDashboard
             user={user}
+            roadmap={roadmap}
             onStartInterview={() => setActiveView('hr_interview')}
             onOpenPractice={(mode) => setActiveView(mode)}
           />
