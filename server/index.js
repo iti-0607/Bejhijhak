@@ -122,6 +122,42 @@ app.get('/api/auth/me', requireAuth, async (req, res) => {
   }
 });
 
+// Update user profile (preserves roadmap & PracticeSession progress)
+app.put('/api/auth/profile', requireAuth, async (req, res) => {
+  try {
+    const { name, bio = '', role = 'College Student', avatarUrl = '' } = req.body;
+    const updates = {
+      bio: bio.trim().slice(0, 200),
+      role: role.trim(),
+      avatarUrl: avatarUrl.trim(),
+    };
+    if (name && name.trim()) updates.name = name.trim();
+
+    const user = await User.findByIdAndUpdate(
+      req.user.userId,
+      updates,
+      { new: true }
+    ).select('-passwordHash');
+
+    if (!user) return res.status(404).json({ error: 'User not found.' });
+
+    res.json({
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        bio: user.bio,
+        role: user.role,
+        avatarUrl: user.avatarUrl,
+        profile: user.profile,
+        roadmap: user.roadmap,
+      },
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // ========================
 // PROTECTED APP ROUTES
 // ========================

@@ -7,6 +7,9 @@ const userSchema = new mongoose.Schema({
   profile: { type: Object, default: null },
   roadmap: { type: Object, default: null },
   createdAt: { type: Date, default: Date.now },
+  bio: { type: String, default: '' },
+role: { type: String, default: 'College Student' },
+avatarUrl: { type: String, default: '' },
 });
 
 module.exports = mongoose.model('User', userSchema);

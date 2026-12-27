@@ -1,129 +1,116 @@
-import { ArrowRight, Mic, BarChart3, CheckCircle2, Sparkles } from 'lucide-react';
+import { ArrowRight, Mic, PenLine, Users } from 'lucide-react';
+import heroImg from '../assets/image.png';
 
 export default function LandingPage({ onStart }) {
   return (
-    <div className="space-y-16 font-['Nunito'] pb-8">
+    <div className="space-y-12 pb-10">
       {/* Hero Section */}
-      <section className="grid md:grid-cols-2 gap-10 items-center pt-6">
-        <div className="space-y-6">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FFF3D6] border border-[#E9C46A] text-[#9A5B00] text-xs font-extrabold">
-            <Sparkles className="w-3.5 h-3.5" /> Built for students & working professionals
-          </div>
-
-          <h1 className="font-['Fredoka'] text-4xl md:text-5xl font-bold text-[#1B1D2A] leading-tight">
-            You already know English.{' '}
-            <span className="text-[#E76F51]">Speak it without hesitation.</span>
+      <section className="grid lg:grid-cols-12 gap-10 items-center pt-6">
+        <div className="lg:col-span-6 space-y-6">
+          <h1 className="font-display text-5xl sm:text-6xl font-bold tracking-tight leading-[1.06] text-ink">
+            Speak English <br />
+            <span className="text-saffron relative inline-block">
+              Bejhijhak.
+              <svg
+                viewBox="0 0 240 16"
+                className="w-full h-3.5 -mt-1 text-mango"
+                fill="none"
+              >
+                <path
+                  d="M3 12C62 3 178 2 237 11"
+                  stroke="currentColor"
+                  strokeWidth="6.5"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </span>
           </h1>
 
-          <p className="text-base md:text-lg text-[#1B1D2A]/75 font-semibold leading-relaxed">
-            No boring grammar rules. Practice real HR interviews, workplace updates, and everyday
-            speaking in simple English—with honest feedback on filler words, pacing, and clarity.
+          <p className="text-lg sm:text-xl text-ink font-bold max-w-lg leading-relaxed">
+            Dimag mein idea solid hai, bas English mein bolte waqt jhijhak aa jaati hai?
           </p>
 
-          <div className="flex flex-wrap items-center gap-4">
+          <p className="text-base text-ink/70 font-semibold max-w-lg -mt-2 leading-relaxed">
+            Your English should never decide how big you can dream. Practice interviews,
+            presentations, and daily conversations in your own voice — with zero tension.
+          </p>
+
+          <div className="space-y-2.5 pt-1">
             <button
               onClick={onStart}
-              className="px-7 py-3.5 rounded-xl bg-[#E76F51] text-white font-['Fredoka'] text-lg font-bold border-2 border-[#1B1D2A] shadow-[4px_4px_0_#1B1D2A] hover:translate-y-[1px] hover:shadow-[2px_2px_0_#1B1D2A] transition flex items-center gap-2 cursor-pointer"
+              className="px-8 py-4 rounded-2xl bg-saffron border-b-4 border-saffron-dark active:border-b-0 active:translate-y-1 text-white font-display text-xl font-bold inline-flex items-center gap-2.5 cursor-pointer shadow-md shadow-orange-200/70"
             >
-              Start Your Journey <ArrowRight className="w-5 h-5" />
+              Shuru Karo
+              <ArrowRight className="w-5 h-5" />
             </button>
+            <p className="text-sm font-semibold text-ink/60">
+              60 seconds mein apna daily roadmap banao
+            </p>
           </div>
         </div>
 
-        {/* Clean visual preview card */}
-        <div className="bg-[#FFFBF2] border-2 border-[#1B1D2A] rounded-3xl p-6 shadow-[6px_6px_0_#E9C46A] space-y-5">
-          <div className="flex items-center justify-between border-b border-[#1B1D2A]/10 pb-3">
-            <span className="font-['Fredoka'] font-bold text-[#1B1D2A]">Live HR Round Preview</span>
-            <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-[#E6F4F1] text-[#0F766E]">
-              English Level: B2
-            </span>
-          </div>
+        {/* Clean Framed Hero Photo */}
+        <div className="lg:col-span-6">
+          <div className="relative bg-white p-2.5 rounded-3xl border-2 border-ink/10 shadow-xl shadow-orange-100/60">
+            <div className="relative overflow-hidden rounded-2xl aspect-[4/3]">
+              <img
+                src={heroImg}
+                alt="Confident young professional preparing for an interview"
+                className="w-full h-full object-cover object-top"
+              />
 
-          <div className="bg-white border border-[#1B1D2A]/15 rounded-2xl p-4 space-y-2">
-            <div className="text-xs font-bold text-[#1B1D2A]/50 uppercase">Question 1</div>
-            <p className="font-['Fredoka'] text-lg font-bold text-[#1B1D2A]">
-              "Tell me about yourself and your background."
-            </p>
-          </div>
+              {/* Top-left subtle pill */}
+              <div className="absolute top-3.5 left-3.5 px-3.5 py-1.5 rounded-full bg-teal-50/95 backdrop-blur border border-teal/25 text-teal-dark font-bold text-xs shadow-sm">
+                Interview &amp; Career Ready
+              </div>
 
-          <div className="grid grid-cols-3 gap-3 text-center">
-            <div className="bg-[#FFF3D6] rounded-xl p-3 border border-[#E9C46A]">
-              <div className="font-['Fredoka'] text-2xl font-bold text-[#1B1D2A]">84%</div>
-              <div className="text-[11px] font-bold text-[#1B1D2A]/70">Confidence</div>
-            </div>
-            <div className="bg-[#E6F4F1] rounded-xl p-3 border border-[#9ED5CE]">
-              <div className="font-['Fredoka'] text-2xl font-bold text-[#0F766E]">132</div>
-              <div className="text-[11px] font-bold text-[#1B1D2A]/70">Words / min</div>
-            </div>
-            <div className="bg-[#FDE8E1] rounded-xl p-3 border border-[#F4A261]">
-              <div className="font-['Fredoka'] text-2xl font-bold text-[#E76F51]">1</div>
-              <div className="text-[11px] font-bold text-[#1B1D2A]/70">Filler Found</div>
+              {/* Bottom-left subtle pill */}
+              <div className="absolute bottom-3.5 left-3.5 px-3.5 py-1.5 rounded-full bg-amber-50/95 backdrop-blur border border-orange-200 text-saffron-dark font-bold text-xs shadow-sm">
+                Confidence Jump &bull; Bejhijhak
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* How the Journey Works */}
-      <section className="space-y-8">
-        <div className="text-center max-w-xl mx-auto">
-          <h2 className="font-['Fredoka'] text-3xl font-bold text-[#1B1D2A]">
-            How Bejhijhak Works
-          </h2>
-          <p className="text-[#1B1D2A]/70 font-semibold mt-2">
-            Three simple steps to go from hesitation to steady, clear speaking.
+      {/* 3 Cohesive Feature Cards */}
+      <section className="grid md:grid-cols-3 gap-5">
+        <div className="bg-orange-50/70 rounded-3xl border-2 border-orange-200/80 p-6 space-y-2.5">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-orange-100 text-saffron flex items-center justify-center shrink-0">
+              <Mic className="w-5 h-5" />
+            </div>
+            <h3 className="font-display text-lg font-bold text-ink">Bolke Practice Karo</h3>
+          </div>
+          <p className="text-sm font-semibold text-ink/65 leading-relaxed">
+            Interview aur presentation answers zor se bolo. Fillers pakdo, retry karo, aur fark khud dekho.
           </p>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-6">
-          <div className="bg-[#FFFBF2] border-2 border-[#1B1D2A] rounded-2xl p-6 shadow-[4px_4px_0_#1B1D2A] space-y-3">
-            <div className="w-11 h-11 rounded-xl bg-[#FFF3D6] border-2 border-[#E9C46A] flex items-center justify-center text-[#9A5B00]">
-              <CheckCircle2 className="w-6 h-6" />
+        <div className="bg-teal-50/60 rounded-3xl border-2 border-teal-200/80 p-6 space-y-2.5">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-teal-100 text-teal flex items-center justify-center shrink-0">
+              <PenLine className="w-5 h-5" />
             </div>
-            <h3 className="font-['Fredoka'] text-xl font-bold text-[#1B1D2A]">
-              1. Pick Your Level & Goals
-            </h3>
-            <p className="text-sm font-semibold text-[#1B1D2A]/70">
-              Choose your current comfort level, target tracks (Interview, Presentation, Workplace),
-              and daily time to get a focused plan.
-            </p>
+            <h3 className="font-display text-lg font-bold text-ink">Pehle Khud Likho</h3>
           </div>
+          <p className="text-sm font-semibold text-ink/65 leading-relaxed">
+            AI se copy-paste band. Pehle apna draft likho — hum sirf usko sharp aur confident banate hain.
+          </p>
+        </div>
 
-          <div className="bg-[#FFFBF2] border-2 border-[#1B1D2A] rounded-2xl p-6 shadow-[4px_4px_0_#1B1D2A] space-y-3">
-            <div className="w-11 h-11 rounded-xl bg-[#FDE8E1] border-2 border-[#E76F51] flex items-center justify-center text-[#E76F51]">
-              <Mic className="w-6 h-6" />
+        <div className="bg-amber-50/70 rounded-3xl border-2 border-amber-200/80 p-6 space-y-2.5">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+              <Users className="w-5 h-5" />
             </div>
-            <h3 className="font-['Fredoka'] text-xl font-bold text-[#1B1D2A]">
-              2. Practice Out Loud
-            </h3>
-            <p className="text-sm font-semibold text-[#1B1D2A]/70">
-              Answer spoken HR interview questions or write your own message drafts first—no blind
-              copy-pasting.
-            </p>
+            <h3 className="font-display text-lg font-bold text-ink">Roz 10 Min Ka Habit</h3>
           </div>
-
-          <div className="bg-[#FFFBF2] border-2 border-[#1B1D2A] rounded-2xl p-6 shadow-[4px_4px_0_#1B1D2A] space-y-3">
-            <div className="w-11 h-11 rounded-xl bg-[#E6F4F1] border-2 border-[#0F766E] flex items-center justify-center text-[#0F766E]">
-              <BarChart3 className="w-6 h-6" />
-            </div>
-            <h3 className="font-['Fredoka'] text-xl font-bold text-[#1B1D2A]">
-              3. Track Real Progress
-            </h3>
-            <p className="text-sm font-semibold text-[#1B1D2A]/70">
-              See your confidence score, filler words, WPM pace, refined answers, and daily streak
-              heatmap grow over time.
-            </p>
-          </div>
+          <p className="text-sm font-semibold text-ink/65 leading-relaxed">
+            College aur office ke beech fit hone wale chhote challenges. No boring grammar lectures.
+          </p>
         </div>
       </section>
-
-      {/* Footer */}
-      <footer className="border-t-2 border-[#1B1D2A]/10 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-[#1B1D2A]/65 font-semibold">
-        <div>
-          <span className="font-['Fredoka'] text-lg font-bold text-[#E76F51]">Bejhijhak</span> ·
-          Speak English without hesitation.
-        </div>
-        <div>Built for the Sarvam AI Year-End Hackathon · © 2026</div>
-      </footer>
     </div>
   );
 }

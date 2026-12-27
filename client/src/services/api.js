@@ -105,3 +105,14 @@ export async function finishHRInterview(answers) {
   if (!res.ok) throw new Error((await res.json()).error || 'Evaluation failed');
   return res.json();
 }
+
+export async function updateProfile(payload) {
+  const res = await fetch(`${API_BASE}/auth/profile`, {
+    method: 'PUT',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Failed to update profile');
+  return data;
+}

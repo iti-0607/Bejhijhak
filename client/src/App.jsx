@@ -9,6 +9,7 @@ import AuthModal from './components/AuthModal';
 import UsageModal from './components/UsageModal';
 import ProfileDashboard from './components/ProfileDashboard';
 import LiveHRInterview from './components/LiveHRInterview';
+import ProfileModal from './components/ProfileModal';
 import { fetchMe, fetchUsage, generateRoadmap } from './services/api';
 
 const LABELS = {
@@ -39,6 +40,7 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [showAuth, setShowAuth] = useState(false);
   const [showUsage, setShowUsage] = useState(false);
+  const [showProfile, setShowProfile] = useState(false);
 
   useEffect(() => {
     const token = localStorage.getItem('bejhijhak_token');
@@ -150,6 +152,19 @@ export default function App() {
                   </button>
                 </>
               )}
+
+              <button
+                onClick={() => setShowProfile(true)}
+                title="Your Profile"
+                className="w-8 h-8 rounded-full bg-[#E76F51] text-white font-display font-bold text-xs border-2 border-[#1B1D2A] flex items-center justify-center cursor-pointer overflow-hidden"
+              >
+                {user.avatarUrl ? (
+                  <img src={user.avatarUrl} alt={user.name} className="w-full h-full object-cover" />
+                ) : (
+                  (user.name || 'U')[0].toUpperCase()
+                )}
+              </button>
+
               <button
                 onClick={handleLogout}
                 className="text-rose-600 hover:text-rose-700 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 cursor-pointer"
@@ -330,6 +345,19 @@ export default function App() {
 
       {showUsage && (
         <UsageModal usage={usage} onClose={() => setShowUsage(false)} />
+      )}
+
+      {showProfile && (
+        <ProfileModal
+          user={user}
+          onClose={() => setShowProfile(false)}
+          onProfileUpdated={(updatedUser) => setUser(updatedUser)}
+          onEditGoals={() => {
+            setProfile(null);
+            setRoadmap(null);
+            setShowOnboarding(true);
+          }}
+        />
       )}
     </div>
   );
