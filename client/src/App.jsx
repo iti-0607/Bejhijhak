@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Flame, Mic, PenLine, ShieldCheck, Target, RotateCcw, LogOut } from 'lucide-react';
+import { Mic, PenLine, ShieldCheck, Target, RotateCcw, LogOut, LayoutDashboard, Compass } from 'lucide-react';
 import LandingPage from './components/LandingPage';
 import Onboarding from './components/Onboarding';
 import WritingPractice from './components/WritingPractice';
@@ -7,6 +7,8 @@ import SpeakingPractice from './components/SpeakingPractice';
 import LeaderDrill from './components/LeaderDrill';
 import AuthModal from './components/AuthModal';
 import UsageModal from './components/UsageModal';
+import ProfileDashboard from './components/ProfileDashboard';
+import LiveHRInterview from './components/LiveHRInterview';
 import { fetchMe, fetchUsage, generateRoadmap } from './services/api';
 
 const LABELS = {
@@ -33,7 +35,7 @@ export default function App() {
   const [roadmap, setRoadmap] = useState(null);
   const [usage, setUsage] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [activeView, setActiveView] = useState('journey'); // 'journey' | 'writing' | 'speaking' | 'leader'
+  const [activeView, setActiveView] = useState('dashboard'); // 'dashboard' | 'journey' | 'hr_interview' | 'writing' | 'speaking' | 'leader'
   const [user, setUser] = useState(null);
   const [showAuth, setShowAuth] = useState(false);
   const [showUsage, setShowUsage] = useState(false);
@@ -51,6 +53,8 @@ export default function App() {
       .catch(() => localStorage.removeItem('bejhijhak_token'));
   }, []);
 
+  const refreshUsage = () => fetchUsage().then(setUsage).catch(() => {});
+
   const handleLogout = () => {
     localStorage.removeItem('bejhijhak_token');
     setUser(null);
@@ -58,7 +62,7 @@ export default function App() {
     setRoadmap(null);
     setUsage(null);
     setShowOnboarding(false);
-    setActiveView('journey');
+    setActiveView('dashboard');
   };
 
   const handleOnboardingComplete = async (data) => {
@@ -67,7 +71,7 @@ export default function App() {
       const result = await generateRoadmap(data);
       setProfile(data);
       setRoadmap(result.distribution);
-      setActiveView('journey');
+      setActiveView('dashboard');
     } catch (err) {
       console.error('Roadmap error:', err);
     } finally {
@@ -83,7 +87,7 @@ export default function App() {
           <button
             onClick={() => {
               if (!profile) setShowOnboarding(false);
-              else setActiveView('journey');
+              else setActiveView('dashboard');
             }}
             className="text-left cursor-pointer"
           >
@@ -100,16 +104,34 @@ export default function App() {
               Sign In
             </button>
           ) : (
-            <div className="flex items-center gap-2.5 text-xs font-bold">
+            <div className="flex items-center gap-2 text-xs font-bold">
               {profile && (
                 <>
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-100 text-amber-800 border-2 border-amber-300">
-                    <Flame className="w-3.5 h-3.5 text-saffron" /> 1-day streak
-                  </span>
+                  <button
+                    onClick={() => setActiveView('dashboard')}
+                    className={`hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border-2 cursor-pointer transition ${
+                      activeView === 'dashboard'
+                        ? 'bg-saffron text-white border-saffron-dark'
+                        : 'bg-white text-ink/70 border-ink/10 hover:text-ink'
+                    }`}
+                  >
+                    <LayoutDashboard className="w-3.5 h-3.5" /> Dashboard
+                  </button>
+                  <button
+                    onClick={() => setActiveView('journey')}
+                    className={`hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border-2 cursor-pointer transition ${
+                      activeView === 'journey'
+                        ? 'bg-saffron text-white border-saffron-dark'
+                        : 'bg-white text-ink/70 border-ink/10 hover:text-ink'
+                    }`}
+                  >
+                    <Compass className="w-3.5 h-3.5" /> My Journey
+                  </button>
+
                   {usage && (
                     <button
                       onClick={() => setShowUsage(true)}
-                      className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-teal-50 hover:bg-teal-100 text-teal-dark border-2 border-teal-200 cursor-pointer transition"
+                      className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-teal-50 hover:bg-teal-100 text-teal-dark border-2 border-teal-200 cursor-pointer transition"
                     >
                       <ShieldCheck className="w-3.5 h-3.5" />
                       {usage.consumed}/{usage.hardLimit} {usage.mockMode ? '(Mock)' : '(Live)'}
@@ -120,7 +142,7 @@ export default function App() {
                       setProfile(null);
                       setRoadmap(null);
                       setShowOnboarding(true);
-                      setActiveView('journey');
+                      setActiveView('dashboard');
                     }}
                     className="text-ink/60 hover:text-ink inline-flex items-center gap-1 px-2 cursor-pointer"
                   >
@@ -161,18 +183,31 @@ export default function App() {
               </p>
             )}
           </div>
+        ) : activeView === 'hr_interview' ? (
+          <LiveHRInterview
+            onBackToDashboard={() => {
+              refreshUsage();
+              setActiveView('dashboard');
+            }}
+          />
         ) : activeView === 'writing' ? (
           <WritingPractice
-            onBack={() => setActiveView('journey')}
-            onUsageChange={() => fetchUsage().then(setUsage).catch(() => {})}
+            onBack={() => setActiveView('dashboard')}
+            onUsageChange={refreshUsage}
           />
         ) : activeView === 'speaking' ? (
           <SpeakingPractice
-            onBack={() => setActiveView('journey')}
-            onUsageChange={() => fetchUsage().then(setUsage).catch(() => {})}
+            onBack={() => setActiveView('dashboard')}
+            onUsageChange={refreshUsage}
           />
         ) : activeView === 'leader' ? (
-          <LeaderDrill onBack={() => setActiveView('journey')} />
+          <LeaderDrill onBack={() => setActiveView('dashboard')} />
+        ) : activeView === 'dashboard' ? (
+          <ProfileDashboard
+            user={user}
+            onStartInterview={() => setActiveView('hr_interview')}
+            onOpenPractice={(mode) => setActiveView(mode)}
+          />
         ) : (
           <div className="space-y-8">
             <section>
@@ -186,20 +221,20 @@ export default function App() {
 
               <div className="grid md:grid-cols-3 gap-5">
                 <div
-                  onClick={() => setActiveView('speaking')}
+                  onClick={() => setActiveView('hr_interview')}
                   className="bg-white rounded-3xl border-2 border-orange-200 border-b-[5px] border-b-orange-300 p-6 hover:-translate-y-0.5 transition cursor-pointer"
                 >
                   <div className="w-11 h-11 rounded-2xl bg-saffron text-white flex items-center justify-center mb-3 border-b-2 border-saffron-dark">
                     <Mic className="w-5 h-5" />
                   </div>
                   <div className="text-xs font-extrabold text-saffron uppercase mb-1">
-                    3 min • Speaking
+                    4 Qs • Live Audio HR Round
                   </div>
                   <h3 className="font-display text-lg font-bold text-ink">
-                    Interview Intro Challenge
+                    Live HR Interview
                   </h3>
                   <p className="text-sm font-semibold text-ink/60 mt-1">
-                    Explain your favorite project in 60 seconds without apologizing or rushing.
+                    Answer spoken questions one by one and get a full scorecard with refined answers.
                   </p>
                 </div>
 
@@ -281,9 +316,13 @@ export default function App() {
             setUser(loggedInUser);
             setShowAuth(false);
             if (loggedInUser.profile) setProfile(loggedInUser.profile);
-            if (loggedInUser.roadmap) setRoadmap(loggedInUser.roadmap);
-            else setShowOnboarding(true);
-            fetchUsage().then(setUsage).catch(() => {});
+            if (loggedInUser.roadmap) {
+              setRoadmap(loggedInUser.roadmap);
+              setActiveView('dashboard');
+            } else {
+              setShowOnboarding(true);
+            }
+            refreshUsage();
           }}
         />
       )}

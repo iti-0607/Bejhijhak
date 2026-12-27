@@ -1,9 +1,9 @@
 const API_BASE = 'http://localhost:5000/api';
 
-function getAuthHeaders() {
+function getAuthHeaders(includeJson = true) {
   const token = localStorage.getItem('bejhijhak_token');
   return {
-    'Content-Type': 'application/json',
+    ...(includeJson ? { 'Content-Type': 'application/json' } : {}),
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };
 }
@@ -65,5 +65,43 @@ export async function submitSpeakingAttempt(payload) {
     headers: getAuthHeaders(),
     body: JSON.stringify(payload),
   });
+  return res.json();
+}
+
+export async function fetchDashboard() {
+  const res = await fetch(`${API_BASE}/dashboard`, { headers: getAuthHeaders() });
+  if (!res.ok) throw new Error((await res.json()).error || 'Failed to load dashboard');
+  return res.json();
+}
+
+export async function generateQuestionTTS(text) {
+  const res = await fetch(`${API_BASE}/interview/tts`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body: JSON.stringify({ text }),
+  });
+  if (!res.ok) throw new Error((await res.json()).error || 'TTS failed');
+  return res.json();
+}
+
+export async function transcribeAnswer(audioBlob) {
+  const form = new FormData();
+  form.append('audio', audioBlob, 'answer.webm');
+  const res = await fetch(`${API_BASE}/interview/transcribe`, {
+    method: 'POST',
+    headers: getAuthHeaders(false),
+    body: form,
+  });
+  if (!res.ok) throw new Error((await res.json()).error || 'Transcription failed');
+  return res.json();
+}
+
+export async function finishHRInterview(answers) {
+  const res = await fetch(`${API_BASE}/interview/finish`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body: JSON.stringify({ answers }),
+  });
+  if (!res.ok) throw new Error((await res.json()).error || 'Evaluation failed');
   return res.json();
 }
