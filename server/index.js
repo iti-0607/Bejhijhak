@@ -11,7 +11,6 @@ const PracticeSession = require('./models/PracticeSession');
 const { requireAuth, JWT_SECRET } = require('./middleware/auth');
 const { runWithCreditGuard, getUsageSummary, HARD_LIMIT, USE_MOCK } = require('./services/aiService');
 
-const { buildRoadmap } = require('./services/roadmapService');
 const { analyzeSpeechMetrics, computeConfidenceScore } = require('./services/scoringService');
 
 const app = express();
@@ -20,8 +19,51 @@ const upload = multer({
   limits: { fileSize: 10 * 1024 * 1024 }, // 10MB max
 });
 
+
 function getTodayKey() {
-  return new Date().toISOString().slice(0, 10);
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+}
+
+const { buildRoadmap, generateTrackChapters } = require('./services/roadmapService');
+
+async function updateUserStreakAndStats(userId, earnedScore = 0) {
+  const user = await User.findById(userId);
+  if (!user) return null;
+
+  const todayKey = getTodayKey();
+  const stats = user.stats || {
+    currentStreak: 0,
+    maxStreak: 0,
+    totalActiveDays: 0,
+    lastActiveDate: '',
+    totalPoints: 0,
+  };
+
+  if (stats.lastActiveDate !== todayKey) {
+    const todayMs = new Date(`${todayKey}T00:00:00+05:30`).getTime();
+    const lastMs = stats.lastActiveDate
+      ? new Date(`${stats.lastActiveDate}T00:00:00+05:30`).getTime()
+      : 0;
+    const diffDays = lastMs ? Math.round((todayMs - lastMs) / 86400000) : 0;
+
+    if (diffDays === 1) {
+      stats.currentStreak += 1;
+    } else {
+      stats.currentStreak = 1;
+    }
+
+    stats.totalActiveDays += 1;
+    stats.lastActiveDate = todayKey;
+    if (stats.currentStreak > stats.maxStreak) {
+      stats.maxStreak = stats.currentStreak;
+    }
+  }
+
+  stats.totalPoints += Math.max(10, Math.round(earnedScore));
+  user.stats = stats;
+  user.markModified('stats');
+  await user.save();
+  return stats;
 }
 
 app.use(cors());
@@ -72,6 +114,14 @@ app.post('/api/auth/register', async (req, res) => {
         avatarUrl: user.avatarUrl,
         profile: user.profile,
         roadmap: user.roadmap,
+        trackProgress: user.trackProgress || {},
+        stats: user.stats || {
+          currentStreak: 0,
+          maxStreak: 0,
+          totalActiveDays: 0,
+          lastActiveDate: '',
+          totalPoints: 0,
+        },
       },
     });
   } catch (err) {
@@ -96,6 +146,7 @@ app.post('/api/auth/login', async (req, res) => {
 
     res.json({
       token,
+      
       user: {
         id: user._id,
         name: user.name,
@@ -105,6 +156,14 @@ app.post('/api/auth/login', async (req, res) => {
         avatarUrl: user.avatarUrl,
         profile: user.profile,
         roadmap: user.roadmap,
+        trackProgress: user.trackProgress || {},
+        stats: user.stats || {
+          currentStreak: 0,
+          maxStreak: 0,
+          totalActiveDays: 0,
+          lastActiveDate: '',
+          totalPoints: 0,
+        },
       },
     });
   } catch (err) {
@@ -118,6 +177,7 @@ app.get('/api/auth/me', requireAuth, async (req, res) => {
     const user = await User.findById(req.user.userId).select('-passwordHash');
     if (!user) return res.status(404).json({ error: 'User not found.' });
     res.json({
+      
       user: {
         id: user._id,
         name: user.name,
@@ -127,6 +187,14 @@ app.get('/api/auth/me', requireAuth, async (req, res) => {
         avatarUrl: user.avatarUrl,
         profile: user.profile,
         roadmap: user.roadmap,
+        trackProgress: user.trackProgress || {},
+        stats: user.stats || {
+          currentStreak: 0,
+          maxStreak: 0,
+          totalActiveDays: 0,
+          lastActiveDate: '',
+          totalPoints: 0,
+        },
       },
     });
   } catch (err) {
@@ -163,7 +231,16 @@ app.put('/api/auth/profile', requireAuth, async (req, res) => {
         avatarUrl: user.avatarUrl,
         profile: user.profile,
         roadmap: user.roadmap,
+        trackProgress: user.trackProgress || {},
+        stats: user.stats || {
+          currentStreak: 0,
+          maxStreak: 0,
+          totalActiveDays: 0,
+          lastActiveDate: '',
+          totalPoints: 0,
+        },
       },
+      
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -177,6 +254,7 @@ app.get('/api/usage', requireAuth, (req, res) => {
   res.json(getUsageSummary());
 });
 
+
 app.post('/api/roadmap/generate', requireAuth, async (req, res) => {
   try {
     const {
@@ -186,14 +264,24 @@ app.post('/api/roadmap/generate', requireAuth, async (req, res) => {
       dailyMins = 20,
     } = req.body;
 
+    const existingUser = await User.findById(req.user.userId);
     const roadmapData = buildRoadmap({ level, goals, deadlines, dailyMins });
+    const generatedTracks = generateTrackChapters(
+      roadmapData.activeGoals,
+      roadmapData.level,
+      existingUser?.trackProgress || {}
+    );
 
     await User.findByIdAndUpdate(req.user.userId, {
-      profile: { level, goals, deadlines, dailyMins },
+      profile: { level, goals: roadmapData.activeGoals, deadlines, dailyMins },
       roadmap: roadmapData.distribution,
+      trackProgress: generatedTracks,
     });
 
-    res.json(roadmapData);
+    res.json({
+      ...roadmapData,
+      tracks: generatedTracks,
+    });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -317,6 +405,9 @@ Return ONLY valid JSON with these exact keys:
       englishLevel: result.confidenceScore >= 85 ? 'C1' : result.confidenceScore >= 70 ? 'B2' : 'B1',
     }).catch(() => {});
 
+    const updatedStats = await updateUserStreakAndStats(req.user.userId, result.confidenceScore || 75).catch(() => null);
+res.json({ ...result, stats: updatedStats });
+
     res.json(result);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -396,6 +487,9 @@ Return ONLY valid JSON with these exact keys:
       englishLevel: result.confidenceScore >= 85 ? 'C1' : result.confidenceScore >= 70 ? 'B2' : 'B1',
     }).catch(() => {});
 
+    const updatedStats = await updateUserStreakAndStats(req.user.userId, result.confidenceScore || 75).catch(() => null);
+    res.json({ ...result, stats: updatedStats });
+
     res.json(result);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -445,7 +539,8 @@ app.get('/api/dashboard', requireAuth, async (req, res) => {
 
     let currentStreak = 0;
     const today = new Date();
-    today.setUTCHours(0, 0, 0, 0);
+    // today.setUTCHours(0, 0, 0, 0);
+    getTodayKey();
     for (let i = 0; i < 365; i++) {
       const d = new Date(today.getTime() - i * 86400000).toISOString().slice(0, 10);
       if (countsByDate[d]) {
@@ -682,6 +777,7 @@ Return ONLY valid JSON with this exact shape:
       durationSeconds: totalDuration,
       questions: finalQuestions,
     });
+    const updatedStats = await updateUserStreakAndStats(req.user.userId, overallScore).catch(() => null);
 
     res.json({
       sessionId: saved._id,

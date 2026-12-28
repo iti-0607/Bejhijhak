@@ -4,12 +4,23 @@ const userSchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true },
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
   passwordHash: { type: String, required: true },
+  bio: { type: String, default: '' },
+  role: { type: String, default: 'College Student' },
+  avatarUrl: { type: String, default: '' },
   profile: { type: Object, default: null },
   roadmap: { type: Object, default: null },
+  trackProgress: {
+    type: Object,
+    default: {},
+  },
+  stats: {
+    currentStreak: { type: Number, default: 0 },
+    maxStreak: { type: Number, default: 0 },
+    totalActiveDays: { type: Number, default: 0 },
+    lastActiveDate: { type: String, default: '' },
+    totalPoints: { type: Number, default: 0 },
+  },
   createdAt: { type: Date, default: Date.now },
-  bio: { type: String, default: '' },
-role: { type: String, default: 'College Student' },
-avatarUrl: { type: String, default: '' },
 });
 
 module.exports = mongoose.model('User', userSchema);

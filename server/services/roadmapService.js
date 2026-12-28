@@ -33,6 +33,61 @@ const LEVEL_CONFIG = {
   },
 };
 
+const TRACK_CHAPTER_TEMPLATES = {
+  interview: [
+    'Tell Me About Yourself',
+    'Strengths & Areas to Improve',
+    'Handling a Tough Situation',
+    'Why Should We Hire You?',
+    'Project or Achievement Deep Dive',
+    'Career Goals (Next 2 Years)',
+    'Working Under Pressure',
+    'Disagreeing With a Teammate',
+    'Salary & Role Expectations',
+    'Full Mock HR Round',
+  ],
+  presentation: [
+    'Strong 15-Second Opening Hook',
+    'Structuring 3 Clear Points',
+    'Smooth Transitions Between Slides',
+    'Handling Tough Questions Calmly',
+    'Speaking Without Reading Notes',
+    'Closing With a Clear Call to Action',
+  ],
+  gd: [
+    'Entering a Group Discussion Smoothly',
+    'Agreeing & Adding a New Angle',
+    'Disagreeing Politely',
+    'Bringing Quiet Members In',
+    'Summarizing the Group View',
+    'Full Mock GD Round',
+  ],
+  workplace: [
+    'Crisp Daily Standup Update',
+    'Asking for Clarification Confidently',
+    'Saying No Without Sounding Rude',
+    'Sharing Bad News Early',
+    'Running a 5-Minute Sync',
+    'Escalating a Blocker Professionally',
+  ],
+  everyday: [
+    'Introducing Yourself Casually',
+    'Keeping Small Talk Going',
+    'Expressing an Opinion Clearly',
+    'Asking Follow-Up Questions',
+    'Storytelling in 60 Seconds',
+    'Ending Conversations Warmly',
+  ],
+  writing: [
+    'Removing Apologetic Hedging',
+    'Writing a Clear Subject Line',
+    'Direct Status Update Email',
+    'Polite Follow-Up Message',
+    'Requesting Help or Approval',
+    'Crisp Slack / Teams Update',
+  ],
+};
+
 /**
  * @param {Object} input
  * @param {'L1'|'L2'|'L3'} input.level
@@ -80,4 +135,52 @@ function buildRoadmap({ level = 'L1', goals = ['interview'], deadlines = {}, dai
   };
 }
 
-module.exports = { buildRoadmap, LEVEL_CONFIG, TRACK_ORDER };
+/**
+ * Generates chapter ladders strictly for activeGoals only.
+ * Preserves existing progress for tracks that remain selected.
+ */
+function generateTrackChapters(activeGoals = [], level = 'L1', existingProgress = {}) {
+  const passScore = LEVEL_CONFIG[level]?.passScore || 55;
+  const tracks = {};
+
+  activeGoals.forEach((trackKey) => {
+    const titles = TRACK_CHAPTER_TEMPLATES[trackKey];
+    if (!titles) return;
+
+    const prev = existingProgress[trackKey] || {
+      currentChapter: 1,
+      completedChapters: [],
+      bestScore: 0,
+      attempts: 0,
+    };
+
+    const currentChapter = prev.currentChapter || 1;
+    const completedChapters = Array.isArray(prev.completedChapters) ? prev.completedChapters : [];
+
+    tracks[trackKey] = {
+      passScore,
+      currentChapter,
+      completedChapters,
+      bestScore: prev.bestScore || 0,
+      attempts: prev.attempts || 0,
+      chapters: titles.map((title, idx) => {
+        const chapterNum = idx + 1;
+        return {
+          number: chapterNum,
+          title,
+          unlocked: chapterNum <= currentChapter,
+          completed: completedChapters.includes(chapterNum),
+        };
+      }),
+    };
+  });
+
+  return tracks;
+}
+
+module.exports = {
+  buildRoadmap,
+  generateTrackChapters,
+  LEVEL_CONFIG,
+  TRACK_ORDER,
+};
