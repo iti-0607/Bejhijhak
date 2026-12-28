@@ -9,8 +9,10 @@ const multer = require('multer');
 const User = require('./models/User');
 const PracticeSession = require('./models/PracticeSession');
 const { requireAuth, JWT_SECRET } = require('./middleware/auth');
-const { generateRoadmapPriorities } = require('./services/roadmapEngine');
 const { runWithCreditGuard, getUsageSummary, HARD_LIMIT, USE_MOCK } = require('./services/aiService');
+
+const { buildRoadmap } = require('./services/roadmapService');
+const { analyzeSpeechMetrics, computeConfidenceScore } = require('./services/scoringService');
 
 const app = express();
 const upload = multer({
@@ -65,6 +67,9 @@ app.post('/api/auth/register', async (req, res) => {
         id: user._id,
         name: user.name,
         email: user.email,
+        bio: user.bio,
+        role: user.role,
+        avatarUrl: user.avatarUrl,
         profile: user.profile,
         roadmap: user.roadmap,
       },
@@ -95,6 +100,9 @@ app.post('/api/auth/login', async (req, res) => {
         id: user._id,
         name: user.name,
         email: user.email,
+        bio: user.bio,
+        role: user.role,
+        avatarUrl: user.avatarUrl,
         profile: user.profile,
         roadmap: user.roadmap,
       },
@@ -103,6 +111,7 @@ app.post('/api/auth/login', async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 });
+
 
 app.get('/api/auth/me', requireAuth, async (req, res) => {
   try {
@@ -113,6 +122,9 @@ app.get('/api/auth/me', requireAuth, async (req, res) => {
         id: user._id,
         name: user.name,
         email: user.email,
+        bio: user.bio,
+        role: user.role,
+        avatarUrl: user.avatarUrl,
         profile: user.profile,
         roadmap: user.roadmap,
       },
@@ -165,22 +177,28 @@ app.get('/api/usage', requireAuth, (req, res) => {
   res.json(getUsageSummary());
 });
 
-
 app.post('/api/roadmap/generate', requireAuth, async (req, res) => {
   try {
-    const { goals = ['interview', 'everyday'], deadlinesMonths = {}, weaknessMap = {} } = req.body;
-    const distribution = generateRoadmapPriorities(goals, deadlinesMonths, weaknessMap);
+    const {
+      level = 'L1',
+      goals = ['interview'],
+      deadlines = req.body.deadlinesMonths || {},
+      dailyMins = 20,
+    } = req.body;
+
+    const roadmapData = buildRoadmap({ level, goals, deadlines, dailyMins });
 
     await User.findByIdAndUpdate(req.user.userId, {
-      profile: req.body,
-      roadmap: distribution,
+      profile: { level, goals, deadlines, dailyMins },
+      roadmap: roadmapData.distribution,
     });
 
-    res.json({ goals, distribution });
+    res.json(roadmapData);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
+
 
 // Local, zero-credit hedging detector
 const HEDGING_WORDS = [
@@ -547,7 +565,7 @@ app.post('/api/interview/transcribe', requireAuth, upload.single('audio'), async
 // ========================
 // COMPLETE HR INTERVIEW & EVALUATE ALL ANSWERS (1 LLM CALL TOTAL)
 // ========================
-const FILLER_REGEX = /\b(um+|uh+|er+|ah+|like|basically|actually|you know|sort of|kind of|i mean|literally)\b/gi;
+
 
 app.post('/api/interview/finish', requireAuth, async (req, res) => {
   try {
@@ -558,17 +576,16 @@ app.post('/api/interview/finish', requireAuth, async (req, res) => {
 
     const enriched = answers.map((a) => {
       const text = (a.transcript || '').trim();
-      const words = text ? text.split(/\s+/).length : 0;
-      const matches = text.match(FILLER_REGEX) || [];
-      const dur = Number(a.durationSeconds || 1);
-      const wpm = Math.round((words / Math.max(1, dur)) * 60);
+      const dur = Math.max(1, Number(a.durationSeconds || 1));
+      const metrics = analyzeSpeechMetrics(text, dur);
       return {
         question: a.question,
         userTranscript: text,
         durationSeconds: dur,
-        wpm,
-        fillerCount: matches.length,
-        fillersFound: [...new Set(matches.map((m) => m.toLowerCase()))],
+        metrics,
+        wpm: metrics.wpm,
+        fillerCount: metrics.fillerCount,
+        fillersFound: metrics.fillersFound,
       };
     });
 
@@ -577,28 +594,31 @@ app.post('/api/interview/finish', requireAuth, async (req, res) => {
       feature: 'hr_interview_final_eval',
       estimatedCredits: Number(process.env.EST_COST_LLM || 1),
       mockFn: async () => ({
-        overallScore: 78,
-        englishLevel: 'B2',
         summaryTip: 'Great structure! Trim filler words by pausing silently for 1 second between thoughts.',
         evaluations: enriched.map((e) => ({
-          confidenceScore: Math.max(50, 90 - e.fillerCount * 7),
-          englishLevel: e.fillerCount > 2 ? 'B1' : 'B2',
-          refinedAnswer: e.userTranscript.replace(FILLER_REGEX, '').replace(/\s{2,}/g, ' ').trim(),
-          tip: e.fillerCount > 0 ? 'Replace fillers with a calm 1-second pause.' : 'Crisp and confident delivery!',
+          clarityScore: e.metrics.wordCount >= 15 ? 24 : 18,
+          grammarScore: Math.max(16, 26 - e.metrics.fillerCount * 2),
+          refinedAnswer: e.userTranscript
+            .replace(/\b(um+|uh+|er+|ah+|like|basically|actually|you know|sort of|kind of|i mean|literally)\b/gi, '')
+            .replace(/\s{2,}/g, ' ')
+            .trim(),
+          tip:
+            e.metrics.fillerCount > 0
+              ? 'Replace fillers with a calm 1-second pause.'
+              : 'Crisp and confident delivery!',
         })),
       }),
       liveFn: async () => {
         const systemPrompt = `You are Bejhijhak, a senior HR interview coach for Indian students and young professionals.
 Evaluate all answers from this HR round. Keep the user's OWN meaning and voice.
+Score clarityScore (0-30: structure & directness) and grammarScore (0-30: sentence flow, word choice, minimal hedging).
 Return ONLY valid JSON with this exact shape:
 {
-  "overallScore": number (0-100),
-  "englishLevel": "A2" | "B1" | "B2" | "C1",
   "summaryTip": "one concise overall tip",
   "evaluations": [
     {
-      "confidenceScore": number (0-100),
-      "englishLevel": "A2" | "B1" | "B2" | "C1",
+      "clarityScore": number (0-30),
+      "grammarScore": number (0-30),
       "refinedAnswer": "crisp, filler-free confident answer keeping their voice",
       "tip": "one concise actionable tip"
     }
@@ -614,34 +634,59 @@ Return ONLY valid JSON with this exact shape:
       },
     });
 
-    const finalQuestions = enriched.map((e, i) => ({
-      ...e,
-      confidenceScore: evalResult.evaluations?.[i]?.confidenceScore ?? 75,
-      englishLevel: evalResult.evaluations?.[i]?.englishLevel ?? evalResult.englishLevel ?? 'B1',
-      refinedAnswer: evalResult.evaluations?.[i]?.refinedAnswer ?? e.userTranscript,
-      tip: evalResult.evaluations?.[i]?.tip ?? 'Pause silently instead of using fillers.',
-    }));
+    const finalQuestions = enriched.map((e, i) => {
+      const llmEval = evalResult.evaluations?.[i] || {};
+      const scored = computeConfidenceScore({
+        metrics: e.metrics,
+        clarityScore: llmEval.clarityScore ?? 22,
+        grammarScore: llmEval.grammarScore ?? 22,
+      });
+
+      return {
+        question: e.question,
+        userTranscript: e.userTranscript,
+        durationSeconds: e.durationSeconds,
+        wpm: e.wpm,
+        fillerCount: e.fillerCount,
+        fillersFound: e.fillersFound,
+        confidenceScore: scored.confidenceScore,
+        englishLevel: scored.englishLevel,
+        breakdown: scored.breakdown,
+        refinedAnswer: llmEval.refinedAnswer ?? e.userTranscript,
+        tip: llmEval.tip ?? 'Pause silently instead of using fillers.',
+      };
+    });
+
+    const overallScore = Math.round(
+      finalQuestions.reduce((sum, q) => sum + q.confidenceScore, 0) / finalQuestions.length
+    );
+    let englishLevel = 'A2';
+    if (overallScore >= 85) englishLevel = 'C1';
+    else if (overallScore >= 70) englishLevel = 'B2';
+    else if (overallScore >= 55) englishLevel = 'B1';
 
     const totalFillers = finalQuestions.reduce((sum, q) => sum + q.fillerCount, 0);
     const totalDuration = finalQuestions.reduce((sum, q) => sum + q.durationSeconds, 0);
-    const avgWpm = Math.round(finalQuestions.reduce((sum, q) => sum + q.wpm, 0) / finalQuestions.length);
+    const avgWpm = Math.round(
+      finalQuestions.reduce((sum, q) => sum + q.wpm, 0) / finalQuestions.length
+    );
 
     const saved = await PracticeSession.create({
       userId: req.user.userId,
       type: 'hr_interview',
       dateKey: getTodayKey(),
-      overallScore: evalResult.overallScore || 75,
+      overallScore,
       totalFillers,
       avgWpm,
-      englishLevel: evalResult.englishLevel || 'B1',
+      englishLevel,
       durationSeconds: totalDuration,
       questions: finalQuestions,
     });
 
     res.json({
       sessionId: saved._id,
-      overallScore: saved.overallScore,
-      englishLevel: saved.englishLevel,
+      overallScore,
+      englishLevel,
       totalFillers,
       avgWpm,
       summaryTip: evalResult.summaryTip || 'Solid HR round! Review your refined answers below.',
@@ -651,6 +696,9 @@ Return ONLY valid JSON with this exact shape:
     res.status(500).json({ error: err.message });
   }
 });
+
+   
+    
 
 // ========================
 // START SERVER (ALWAYS LAST)

@@ -59,15 +59,8 @@ export default function LandingPage({ onStart }) {
                 className="w-full h-full object-cover object-top"
               />
 
-              {/* Top-left subtle pill */}
-              <div className="absolute top-3.5 left-3.5 px-3.5 py-1.5 rounded-full bg-teal-50/95 backdrop-blur border border-teal/25 text-teal-dark font-bold text-xs shadow-sm">
-                Interview &amp; Career Ready
-              </div>
+             
 
-              {/* Bottom-left subtle pill */}
-              <div className="absolute bottom-3.5 left-3.5 px-3.5 py-1.5 rounded-full bg-amber-50/95 backdrop-blur border border-orange-200 text-saffron-dark font-bold text-xs shadow-sm">
-                Confidence Jump &bull; Bejhijhak
-              </div>
             </div>
           </div>
         </div>
