@@ -1,4 +1,4 @@
-const API_BASE = 'http://localhost:5000/api';
+const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 function getAuthHeaders(includeJson = true) {
   const token = localStorage.getItem('bejhijhak_token');
@@ -8,15 +8,21 @@ function getAuthHeaders(includeJson = true) {
   };
 }
 
+async function parseResponse(res, fallbackMsg = 'Request failed') {
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || fallbackMsg);
+  }
+  return data;
+}
+
 export async function registerUser(payload) {
   const res = await fetch(`${API_BASE}/auth/register`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || 'Registration failed');
-  return data;
+  return parseResponse(res, 'Registration failed');
 }
 
 export async function loginUser(payload) {
@@ -25,20 +31,31 @@ export async function loginUser(payload) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || 'Login failed');
-  return data;
+  return parseResponse(res, 'Login failed');
 }
 
 export async function fetchMe() {
   const res = await fetch(`${API_BASE}/auth/me`, { headers: getAuthHeaders() });
-  if (!res.ok) throw new Error('Unauthorized');
-  return res.json();
+  return parseResponse(res, 'Unauthorized');
+}
+
+export async function updateProfile(payload) {
+  const res = await fetch(`${API_BASE}/auth/profile`, {
+    method: 'PUT',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  });
+  return parseResponse(res, 'Failed to update profile');
 }
 
 export async function fetchUsage() {
   const res = await fetch(`${API_BASE}/usage`, { headers: getAuthHeaders() });
-  return res.json();
+  return parseResponse(res, 'Failed to load usage');
+}
+
+export async function fetchCatalog() {
+  const res = await fetch(`${API_BASE}/content/catalog`, { headers: getAuthHeaders() });
+  return parseResponse(res, 'Failed to load content catalog');
 }
 
 export async function generateRoadmap(payload) {
@@ -47,7 +64,20 @@ export async function generateRoadmap(payload) {
     headers: getAuthHeaders(),
     body: JSON.stringify(payload),
   });
-  return res.json();
+  return parseResponse(res, 'Failed to generate roadmap');
+}
+
+export async function advanceNextLevel() {
+  const res = await fetch(`${API_BASE}/roadmap/next-level`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res, 'Failed to advance level');
+}
+
+export async function fetchDashboard() {
+  const res = await fetch(`${API_BASE}/dashboard`, { headers: getAuthHeaders() });
+  return parseResponse(res, 'Failed to load dashboard');
 }
 
 export async function submitWritingDraft(payload) {
@@ -56,7 +86,7 @@ export async function submitWritingDraft(payload) {
     headers: getAuthHeaders(),
     body: JSON.stringify(payload),
   });
-  return res.json();
+  return parseResponse(res, 'Failed to analyze writing draft');
 }
 
 export async function submitSpeakingAttempt(payload) {
@@ -65,23 +95,16 @@ export async function submitSpeakingAttempt(payload) {
     headers: getAuthHeaders(),
     body: JSON.stringify(payload),
   });
-  return res.json();
+  return parseResponse(res, 'Failed to analyze speaking attempt');
 }
 
-export async function fetchDashboard() {
-  const res = await fetch(`${API_BASE}/dashboard`, { headers: getAuthHeaders() });
-  if (!res.ok) throw new Error((await res.json()).error || 'Failed to load dashboard');
-  return res.json();
-}
-
-export async function generateQuestionTTS(text) {
+export async function generateQuestionTTS(text, speaker = 'simran_en_customer', pace = 1.0) {
   const res = await fetch(`${API_BASE}/interview/tts`, {
     method: 'POST',
     headers: getAuthHeaders(),
-    body: JSON.stringify({ text }),
+    body: JSON.stringify({ text, speaker, pace }),
   });
-  if (!res.ok) throw new Error((await res.json()).error || 'TTS failed');
-  return res.json();
+  return parseResponse(res, 'TTS failed');
 }
 
 export async function transcribeAnswer(audioBlob) {
@@ -92,27 +115,46 @@ export async function transcribeAnswer(audioBlob) {
     headers: getAuthHeaders(false),
     body: form,
   });
-  if (!res.ok) throw new Error((await res.json()).error || 'Transcription failed');
-  return res.json();
+  return parseResponse(res, 'Transcription failed');
 }
 
-export async function finishHRInterview(answers) {
+export async function requestFollowUp(question, answer) {
+  const res = await fetch(`${API_BASE}/interview/followup`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body: JSON.stringify({ question, answer }),
+  });
+  return parseResponse(res, 'Failed to generate follow-up');
+}
+
+export async function finishHRInterview(payload) {
+  const body = Array.isArray(payload) ? { answers: payload } : payload;
   const res = await fetch(`${API_BASE}/interview/finish`, {
     method: 'POST',
     headers: getAuthHeaders(),
-    body: JSON.stringify({ answers }),
+    body: JSON.stringify(body),
   });
-  if (!res.ok) throw new Error((await res.json()).error || 'Evaluation failed');
-  return res.json();
+  return parseResponse(res, 'Evaluation failed');
 }
 
-export async function updateProfile(payload) {
-  const res = await fetch(`${API_BASE}/auth/profile`, {
-    method: 'PUT',
+export async function submitGDTurn(payload) {
+  const res = await fetch(`${API_BASE}/gd/respond`, {
+    method: 'POST',
     headers: getAuthHeaders(),
     body: JSON.stringify(payload),
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || 'Failed to update profile');
-  return data;
+  return parseResponse(res, 'Failed to get peer response');
+}
+
+export async function fetchGDSlots() {
+  const res = await fetch(`${API_BASE}/gd/slots`, { headers: getAuthHeaders() });
+  return parseResponse(res, 'Failed to fetch GD slots');
+}
+
+export async function toggleGDSlot(slotId) {
+  const res = await fetch(`${API_BASE}/gd/slots/${slotId}/toggle`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res, 'Failed to update slot RSVP');
 }

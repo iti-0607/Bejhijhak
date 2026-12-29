@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { X } from 'lucide-react';
+import { X, ShieldCheck } from 'lucide-react';
 import { loginUser, registerUser } from '../services/api';
 
 export default function AuthModal({ onClose, onAuthSuccess }) {
-  const [mode, setMode] = useState('login'); // 'login' | 'register'
+  const [mode, setMode] = useState('login');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -30,23 +30,26 @@ export default function AuthModal({ onClose, onAuthSuccess }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-ink/40 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white w-full max-w-md rounded-3xl border-2 border-ink/10 border-b-[6px] border-b-saffron p-6 relative space-y-5">
+    <div className="fixed inset-0 z-50 bg-ink/45 backdrop-blur-xs flex items-center justify-center p-4">
+      <div className="bg-white w-full max-w-md rounded-3xl border-2 border-ink/10 border-b-[6px] border-b-saffron p-6 sm:p-7 relative space-y-5 shadow-2xl animate-pop-in">
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 text-ink/50 hover:text-ink cursor-pointer"
+          className="absolute top-4 right-4 p-1.5 rounded-xl hover:bg-cream text-ink-muted hover:text-ink cursor-pointer"
         >
           <X className="w-5 h-5" />
         </button>
 
-        <div>
+        <div className="space-y-1.5">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-teal-soft text-teal-dark text-[11px] font-extrabold">
+            <ShieldCheck className="w-3.5 h-3.5" /> Persistent IST Progress
+          </span>
           <h2 className="font-display text-2xl font-bold text-ink">
             {mode === 'login' ? 'Welcome back!' : 'Create your account'}
           </h2>
-          <p className="text-sm font-semibold text-ink/60 mt-1">
+          <p className="text-sm font-semibold text-ink-muted">
             {mode === 'login'
-              ? 'Sign in to continue your Bejhijhak journey.'
-              : 'Save your roadmap, streaks, and practice progress.'}
+              ? 'Sign in to pick up right where you left off.'
+              : 'Save your ladder, daily streak, and confidence scores forever.'}
           </p>
         </div>
 
@@ -58,7 +61,7 @@ export default function AuthModal({ onClose, onAuthSuccess }) {
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full rounded-xl border-2 border-ink/15 px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-saffron"
+              className="w-full rounded-xl border-2 border-ink/15 bg-cream/40 px-4 py-3 text-sm font-semibold focus:outline-none focus:border-saffron"
             />
           )}
           <input
@@ -67,7 +70,7 @@ export default function AuthModal({ onClose, onAuthSuccess }) {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-xl border-2 border-ink/15 px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-saffron"
+            className="w-full rounded-xl border-2 border-ink/15 bg-cream/40 px-4 py-3 text-sm font-semibold focus:outline-none focus:border-saffron"
           />
           <input
             type="password"
@@ -76,21 +79,21 @@ export default function AuthModal({ onClose, onAuthSuccess }) {
             minLength={6}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-xl border-2 border-ink/15 px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-saffron"
+            className="w-full rounded-xl border-2 border-ink/15 bg-cream/40 px-4 py-3 text-sm font-semibold focus:outline-none focus:border-saffron"
           />
 
-          {error && <p className="text-xs font-bold text-rose-600">{error}</p>}
+          {error && (
+            <p className="text-xs font-bold text-coral bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
+              {error}
+            </p>
+          )}
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-3 rounded-xl bg-saffron border-b-4 border-saffron-dark active:border-b-0 active:translate-y-0.5 text-white font-display font-bold text-base cursor-pointer disabled:opacity-60"
-          >
+          <button type="submit" disabled={loading} className="btn-3d btn-saffron w-full py-3.5 text-base">
             {loading ? 'Please wait...' : mode === 'login' ? 'Sign In' : 'Create Account'}
           </button>
         </form>
 
-        <p className="text-center text-xs font-bold text-ink/60">
+        <p className="text-center text-xs font-bold text-ink-muted">
           {mode === 'login' ? "Don't have an account? " : 'Already have an account? '}
           <button
             type="button"

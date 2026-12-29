@@ -1,8 +1,12 @@
 const HARD_LIMIT = Number(process.env.HARD_CREDIT_LIMIT || 500);
-const USE_MOCK = process.env.USE_MOCK_AI === 'true';
+const USE_MOCK = process.env.USE_MOCK_AI === 'true' || !process.env.SARVAM_API_KEY;
 
 let consumedCredits = 0;
-const usageByService = { llm: { credits: 0, calls: 0 }, stt: { credits: 0, calls: 0 }, tts: { credits: 0, calls: 0 } };
+const usageByService = {
+  llm: { credits: 0, calls: 0 },
+  stt: { credits: 0, calls: 0 },
+  tts: { credits: 0, calls: 0 },
+};
 let totalCalls = 0;
 
 function getTotalConsumed() {
@@ -24,13 +28,15 @@ function getUsageSummary() {
   };
 }
 
-async function runWithCreditGuard({ service = 'llm', estimatedCredits = 1, mockFn, liveFn }) {
+async function runWithCreditGuard({ service = 'llm', feature = 'general', estimatedCredits = 1, mockFn, liveFn }) {
   if (USE_MOCK) {
     return await mockFn();
   }
 
   if (consumedCredits + estimatedCredits > HARD_LIMIT) {
-    throw new Error(`Hard credit limit reached (${consumedCredits}/${HARD_LIMIT}). Switch USE_MOCK_AI=true to continue testing.`);
+    throw new Error(
+      `Hard credit limit reached (${consumedCredits}/${HARD_LIMIT}). Switch USE_MOCK_AI=true to continue testing.`
+    );
   }
 
   // Single execution only — no automatic retries

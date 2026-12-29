@@ -1,154 +1,270 @@
-import { useEffect, useState } from 'react';
-import { Mic, PenLine, ShieldCheck, Target, RotateCcw, LogOut, LayoutDashboard, Compass } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  ShieldCheck,
+  LogOut,
+  LayoutDashboard,
+  Compass,
+  RotateCcw,
+} from 'lucide-react';
 import LandingPage from './components/LandingPage';
 import Onboarding from './components/Onboarding';
+import ProfileDashboard from './components/ProfileDashboard';
+import JourneyView from './components/JourneyView';
+import LiveHRInterview from './components/LiveHRInterview';
+import PresentationPractice from './components/PresentationPractice';
+import GDPractice from './components/GDPractice';
+import WorkplacePractice from './components/WorkplacePractice';
+import EverydayPractice from './components/EverydayPractice';
 import WritingPractice from './components/WritingPractice';
-import SpeakingPractice from './components/SpeakingPractice';
-import LeaderDrill from './components/LeaderDrill';
 import AuthModal from './components/AuthModal';
 import UsageModal from './components/UsageModal';
-import ProfileDashboard from './components/ProfileDashboard';
-import LiveHRInterview from './components/LiveHRInterview';
 import ProfileModal from './components/ProfileModal';
-import { fetchMe, fetchUsage, generateRoadmap } from './services/api';
+import GoalCompletionModal from './components/GoalCompletionModal';
+import {
+  fetchDashboard,
+  fetchMe,
+  fetchUsage,
+  generateRoadmap,
+} from './services/api';
+import { TRACK_INFO, normalizeLevel } from './lib/trackConfig';
 
-const LABELS = {
-  interview: 'Interview Practice',
-  presentation: 'Presentation Skills',
-  gd: 'Group Discussion',
-  workplace: 'Workplace Communication',
-  everyday: 'Everyday Conversation',
-  writing: 'Professional Writing',
-};
-
-const BAR_COLORS = [
-  'bg-saffron',
-  'bg-berry',
-  'bg-mint',
-  'bg-coral',
-  'bg-mango',
-  'bg-indigo-500',
-];
+function BrandMark() {
+  return (
+    <div className="inline-flex items-center gap-2.5">
+      <div className="w-9 h-9 rounded-xl bg-saffron border-b-[3px] border-saffron-dark flex items-center justify-center shadow-sm">
+        <div className="flex items-center gap-[2.5px] h-4" aria-hidden="true">
+          <span className="w-[3px] h-2 rounded-full bg-cream" />
+          <span className="w-[3px] h-4 rounded-full bg-cream" />
+          <span className="w-[3px] h-3 rounded-full bg-mango" />
+          <span className="w-[3px] h-2 rounded-full bg-cream" />
+        </div>
+      </div>
+      <div className="leading-none">
+        <div className="font-display text-2xl font-bold text-ink tracking-tight">
+          Be<span className="text-saffron">jhijhak</span>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function App() {
-  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [roadmap, setRoadmap] = useState(null);
+  const [trackProgress, setTrackProgress] = useState({});
+  const [dashboardData, setDashboardData] = useState(null);
+  const [dashboardLoading, setDashboardLoading] = useState(false);
   const [usage, setUsage] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [activeView, setActiveView] = useState('dashboard'); // 'dashboard' | 'journey' | 'hr_interview' | 'writing' | 'speaking' | 'leader'
-  const [user, setUser] = useState(null);
+
+  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [activeView, setActiveView] = useState('dashboard'); // dashboard | journey | interview | presentation | gd | workplace | everyday | writing
+  const [activeSession, setActiveSession] = useState({ trackKey: 'interview', chapterNumber: 1, chapterTitle: '' });
+  const [loadingRoadmap, setLoadingRoadmap] = useState(false);
+
   const [showAuth, setShowAuth] = useState(false);
   const [showUsage, setShowUsage] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
+  const [celebration, setCelebration] = useState(null);
+
+  const refreshUsage = useCallback(() => {
+    fetchUsage().then(setUsage).catch(() => {});
+  }, []);
+
+  const refreshDashboard = useCallback(async () => {
+    setDashboardLoading(true);
+    try {
+      const data = await fetchDashboard();
+      setDashboardData(data);
+      if (data.trackProgress) setTrackProgress(data.trackProgress);
+    } catch {
+      // ignore
+    } finally {
+      setDashboardLoading(false);
+    }
+  }, []);
+
+  const hydrateFromUser = useCallback(
+    (u) => {
+      setUser(u);
+      if (u.profile) setProfile(u.profile);
+      if (u.roadmap) setRoadmap(u.roadmap);
+      if (u.trackProgress) setTrackProgress(u.trackProgress);
+      refreshUsage();
+      if (u.profile) refreshDashboard();
+    },
+    [refreshUsage, refreshDashboard]
+  );
 
   useEffect(() => {
     const token = localStorage.getItem('bejhijhak_token');
     if (!token) return;
     fetchMe()
-      .then(({ user }) => {
-        setUser(user);
-        if (user.profile) setProfile(user.profile);
-        if (user.roadmap) setRoadmap(user.roadmap);
-        fetchUsage().then(setUsage).catch(() => {});
-      })
+      .then(({ user: u }) => hydrateFromUser(u))
       .catch(() => localStorage.removeItem('bejhijhak_token'));
-  }, []);
-
-  const refreshUsage = () => fetchUsage().then(setUsage).catch(() => {});
+  }, [hydrateFromUser]);
 
   const handleLogout = () => {
     localStorage.removeItem('bejhijhak_token');
     setUser(null);
     setProfile(null);
     setRoadmap(null);
+    setTrackProgress({});
+    setDashboardData(null);
     setUsage(null);
     setShowOnboarding(false);
     setActiveView('dashboard');
   };
 
   const handleOnboardingComplete = async (data) => {
-    setLoading(true);
+    setLoadingRoadmap(true);
     try {
       const result = await generateRoadmap(data);
-      setProfile(data);
-      setRoadmap(result.distribution);
+      const nextProfile = {
+        level: result.level,
+        goals: result.activeGoals,
+        deadlines: data.deadlines || data.deadlinesMonths || {},
+        dailyMins: result.dailyMins,
+        language: data.language || 'hinglish',
+      };
+      setProfile(nextProfile);
+      setRoadmap({
+        distribution: result.distribution,
+        sessionsPerWeek: result.sessionsPerWeek,
+        minutesPerTrack: result.minutesPerTrack,
+        weeklySchedule: result.weeklySchedule,
+        weeklyBudget: result.weeklyBudget,
+        todaysTask: result.todaysTask,
+        totalWeeksEstimate: result.totalWeeksEstimate,
+        levelConfig: result.levelConfig,
+        activeGoals: result.activeGoals,
+      });
+      setTrackProgress(result.tracks || {});
+      if (result.user) setUser(result.user);
+      setShowOnboarding(false);
       setActiveView('dashboard');
+      refreshDashboard();
     } catch (err) {
       console.error('Roadmap error:', err);
     } finally {
-      setLoading(false);
+      setLoadingRoadmap(false);
     }
   };
 
+  const handleStartTrack = (trackKey, chapterNumber = 1) => {
+    const chapters = trackProgress?.[trackKey]?.chapters || [];
+    const found = chapters.find((c) => c.number === chapterNumber);
+    setActiveSession({
+      trackKey,
+      chapterNumber,
+      chapterTitle: found?.title || TRACK_INFO[trackKey]?.name || 'Practice Session',
+    });
+    setActiveView(trackKey);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleProgressUpdated = (res) => {
+    if (res?.trackProgress) setTrackProgress(res.trackProgress);
+    if (res?.stats) {
+      setUser((prev) => (prev ? { ...prev, stats: res.stats } : prev));
+    }
+    refreshUsage();
+    refreshDashboard();
+  };
+
+  const handleOpenCelebration = (trackKey, latestResult = null) => {
+    const tp = trackProgress?.[trackKey] || {};
+    const summary = dashboardData?.trackScoreSummary?.[trackKey] || {};
+    setCelebration({
+      trackKey,
+      startingScore: summary.startingScore || tp.firstScore || latestResult?.confidenceScore || latestResult?.overallScore || 62,
+      finalScore: latestResult?.overallScore || latestResult?.confidenceScore || summary.finalScore || tp.bestScore || 86,
+      totalSessions: Math.max(summary.sessionCount || 0, tp.totalSessions || 1),
+    });
+  };
+
+  const handleReturnFromPractice = () => {
+    refreshDashboard();
+    refreshUsage();
+    setActiveView('journey');
+  };
+
+  const currentLevel = normalizeLevel(profile?.level || user?.profile?.level || 'L1');
+  const showMainAppNav = Boolean(user && profile && !showOnboarding);
+
   return (
-    <div className="min-h-screen bg-cream text-ink">
-      {/* Navbar */}
-      <header className="bg-white/90 backdrop-blur border-b-2 border-ink/10 sticky top-0 z-10">
-        <div className="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between">
+    <div className="min-h-screen text-ink flex flex-col">
+      {/* Sticky Navbar */}
+      <header className="bg-cream/85 backdrop-blur-md border-b-2 border-ink/8 sticky top-0 z-30">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <button
             onClick={() => {
               if (!profile) setShowOnboarding(false);
               else setActiveView('dashboard');
             }}
-            className="text-left cursor-pointer"
+            className="text-left cursor-pointer shrink-0"
           >
-            <h1 className="font-display text-2xl font-bold text-saffron tracking-tight leading-none">
-              Bejhijhak
-            </h1>
+            <BrandMark />
           </button>
 
           {!user ? (
-            <button
-              onClick={() => setShowAuth(true)}
-              className="px-4 py-2 rounded-xl bg-white border-2 border-ink/15 hover:border-ink/30 text-ink font-display font-semibold text-sm cursor-pointer transition"
-            >
-              Sign In
-            </button>
+            <div className="flex items-center gap-2.5">
+              <button
+                onClick={() => setShowAuth(true)}
+                className="btn-3d btn-cream px-4 py-2 text-sm"
+              >
+                Sign In
+              </button>
+              <button
+                onClick={() => setShowAuth(true)}
+                className="btn-3d btn-saffron px-4 py-2 text-sm hidden sm:inline-flex"
+              >
+                Shuru Karo
+              </button>
+            </div>
           ) : (
             <div className="flex items-center gap-2 text-xs font-bold">
-              {profile && (
+              {showMainAppNav && (
                 <>
-                  <button
-                    onClick={() => setActiveView('dashboard')}
-                    className={`hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border-2 cursor-pointer transition ${
-                      activeView === 'dashboard'
-                        ? 'bg-saffron text-white border-saffron-dark'
-                        : 'bg-white text-ink/70 border-ink/10 hover:text-ink'
-                    }`}
-                  >
-                    <LayoutDashboard className="w-3.5 h-3.5" /> Dashboard
-                  </button>
-                  <button
-                    onClick={() => setActiveView('journey')}
-                    className={`hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border-2 cursor-pointer transition ${
-                      activeView === 'journey'
-                        ? 'bg-saffron text-white border-saffron-dark'
-                        : 'bg-white text-ink/70 border-ink/10 hover:text-ink'
-                    }`}
-                  >
-                    <Compass className="w-3.5 h-3.5" /> My Journey
-                  </button>
+                  <nav className="hidden md:flex items-center gap-1.5 mr-1 p-1 rounded-2xl bg-cream-deep/80 border border-ink/8">
+                    <button
+                      onClick={() => setActiveView('dashboard')}
+                      className={`px-3.5 py-1.5 rounded-xl font-display text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition ${
+                        activeView === 'dashboard'
+                          ? 'bg-white text-ink shadow-xs'
+                          : 'text-ink-muted hover:text-ink'
+                      }`}
+                    >
+                      <LayoutDashboard className="w-3.5 h-3.5 text-saffron" /> Dashboard
+                    </button>
+                    <button
+                      onClick={() => setActiveView('journey')}
+                      className={`px-3.5 py-1.5 rounded-xl font-display text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition ${
+                        activeView === 'journey'
+                          ? 'bg-white text-ink shadow-xs'
+                          : 'text-ink-muted hover:text-ink'
+                      }`}
+                    >
+                      <Compass className="w-3.5 h-3.5 text-teal" /> My Journey
+                    </button>
+                  </nav>
 
                   {usage && (
                     <button
                       onClick={() => setShowUsage(true)}
-                      className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-teal-50 hover:bg-teal-100 text-teal-dark border-2 border-teal-200 cursor-pointer transition"
+                      className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-teal-soft hover:bg-teal-100 text-teal-dark border border-teal/30 cursor-pointer transition"
                     >
                       <ShieldCheck className="w-3.5 h-3.5" />
                       {usage.consumed}/{usage.hardLimit} {usage.mockMode ? '(Mock)' : '(Live)'}
                     </button>
                   )}
+
                   <button
-                    onClick={() => {
-                      setProfile(null);
-                      setRoadmap(null);
-                      setShowOnboarding(true);
-                      setActiveView('dashboard');
-                    }}
-                    className="text-ink/60 hover:text-ink inline-flex items-center gap-1 px-2 cursor-pointer"
+                    onClick={() => setShowOnboarding(true)}
+                    title="Edit Goals & Schedule"
+                    className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-ink-muted hover:text-ink hover:bg-cream-deep cursor-pointer"
                   >
-                    <RotateCcw className="w-3.5 h-3.5" /> Reset
+                    <RotateCcw className="w-3.5 h-3.5" /> Goals
                   </button>
                 </>
               )}
@@ -156,7 +272,7 @@ export default function App() {
               <button
                 onClick={() => setShowProfile(true)}
                 title="Your Profile"
-                className="w-8 h-8 rounded-full bg-[#E76F51] text-white font-display font-bold text-xs border-2 border-[#1B1D2A] flex items-center justify-center cursor-pointer overflow-hidden"
+                className="w-9 h-9 rounded-full bg-saffron text-white font-display font-bold text-sm border-2 border-white shadow-sm ring-2 ring-saffron/30 flex items-center justify-center cursor-pointer overflow-hidden"
               >
                 {user.avatarUrl ? (
                   <img src={user.avatarUrl} alt={user.name} className="w-full h-full object-cover" />
@@ -167,178 +283,163 @@ export default function App() {
 
               <button
                 onClick={handleLogout}
-                className="text-rose-600 hover:text-rose-700 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 cursor-pointer"
+                title="Logout"
+                className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl text-coral bg-rose-50 hover:bg-rose-100 border border-rose-200 cursor-pointer"
               >
-                <LogOut className="w-3.5 h-3.5" /> Logout
+                <LogOut className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Logout</span>
               </button>
             </div>
           )}
         </div>
       </header>
 
-      <main className="max-w-5xl mx-auto px-4 py-8">
+      {/* Main Content */}
+      <main className={`flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-7 sm:py-9 ${showMainAppNav ? 'pb-24 md:pb-12' : ''}`}>
         {!profile && !showOnboarding ? (
           <LandingPage
             onStart={() => (user ? setShowOnboarding(true) : setShowAuth(true))}
           />
-        ) : !profile ? (
-          <div className="space-y-6">
+        ) : !profile || showOnboarding ? (
+          <div className="space-y-5">
             <div className="text-center max-w-xl mx-auto">
-              <h2 className="font-display text-3xl font-bold text-ink">
-                Let's build your confidence plan
+              <h2 className="font-display text-3xl sm:text-4xl font-bold text-ink">
+                {profile ? 'Update your focus plan' : "Let's build your confidence plan"}
               </h2>
-              <p className="text-ink/65 font-semibold mt-1">
-                No boring grammar drills — just a daily journey built around your real goals.
+              <p className="text-sm font-semibold text-ink-muted mt-1.5">
+                Pick only the track(s) that matter right now. We build realistic weekly blocks around your schedule.
               </p>
             </div>
-            <Onboarding onComplete={handleOnboardingComplete} />
-            {loading && (
-              <p className="text-center text-sm font-bold text-saffron">
-                Generating your personalised roadmap...
+            <Onboarding
+              initialProfile={profile}
+              onCancel={profile ? () => setShowOnboarding(false) : null}
+              onComplete={handleOnboardingComplete}
+            />
+            {loadingRoadmap && (
+              <p className="text-center text-sm font-display font-bold text-saffron animate-pulse">
+                Building your smart weekly schedule &amp; chapter ladder...
               </p>
             )}
           </div>
-        ) : activeView === 'hr_interview' ? (
+        ) : activeView === 'interview' ? (
           <LiveHRInterview
-            onBackToDashboard={() => {
-              refreshUsage();
-              setActiveView('dashboard');
-            }}
+            level={currentLevel}
+            chapterNumber={activeSession.chapterNumber}
+            chapterTitle={activeSession.chapterTitle}
+            onBack={handleReturnFromPractice}
+            onProgressUpdated={handleProgressUpdated}
+            onGoalCompleted={handleOpenCelebration}
+          />
+        ) : activeView === 'presentation' ? (
+          <PresentationPractice
+            level={currentLevel}
+            chapterNumber={activeSession.chapterNumber}
+            chapterTitle={activeSession.chapterTitle}
+            onBack={handleReturnFromPractice}
+            onProgressUpdated={handleProgressUpdated}
+            onGoalCompleted={handleOpenCelebration}
+          />
+        ) : activeView === 'gd' ? (
+          <GDPractice
+            level={currentLevel}
+            chapterNumber={activeSession.chapterNumber}
+            chapterTitle={activeSession.chapterTitle}
+            onBack={handleReturnFromPractice}
+            onProgressUpdated={handleProgressUpdated}
+            onGoalCompleted={handleOpenCelebration}
+          />
+        ) : activeView === 'workplace' ? (
+          <WorkplacePractice
+            level={currentLevel}
+            chapterNumber={activeSession.chapterNumber}
+            chapterTitle={activeSession.chapterTitle}
+            onBack={handleReturnFromPractice}
+            onProgressUpdated={handleProgressUpdated}
+            onGoalCompleted={handleOpenCelebration}
+          />
+        ) : activeView === 'everyday' ? (
+          <EverydayPractice
+            level={currentLevel}
+            chapterNumber={activeSession.chapterNumber}
+            chapterTitle={activeSession.chapterTitle}
+            onBack={handleReturnFromPractice}
+            onProgressUpdated={handleProgressUpdated}
+            onGoalCompleted={handleOpenCelebration}
           />
         ) : activeView === 'writing' ? (
           <WritingPractice
-            onBack={() => setActiveView('dashboard')}
-            onUsageChange={refreshUsage}
+            level={currentLevel}
+            chapterNumber={activeSession.chapterNumber}
+            chapterTitle={activeSession.chapterTitle}
+            onBack={handleReturnFromPractice}
+            onProgressUpdated={handleProgressUpdated}
+            onGoalCompleted={handleOpenCelebration}
           />
-        ) : activeView === 'speaking' ? (
-          <SpeakingPractice
-            onBack={() => setActiveView('dashboard')}
-            onUsageChange={refreshUsage}
-          />
-        ) : activeView === 'leader' ? (
-          <LeaderDrill onBack={() => setActiveView('dashboard')} />
-        ) : activeView === 'dashboard' ? (
-          <ProfileDashboard
-            user={user}
+        ) : activeView === 'journey' ? (
+          <JourneyView
+            profile={profile}
             roadmap={roadmap}
-            onStartInterview={() => setActiveView('hr_interview')}
-            onOpenPractice={(mode) => setActiveView(mode)}
+            trackProgress={trackProgress}
+            onStartChapter={handleStartTrack}
+            onOpenCelebration={(tk) => handleOpenCelebration(tk)}
           />
         ) : (
-          <div className="space-y-8">
-            <section>
-              <div className="mb-5">
-                <h2 className="font-display text-3xl font-bold text-ink">My Journey</h2>
-                <p className="text-sm font-bold text-ink/60">
-                  {profile.dailyMins} mins/day •{' '}
-                  {profile.language === 'hinglish' ? 'English + Hinglish cues' : 'Simple English'}
-                </p>
-              </div>
-
-              <div className="grid md:grid-cols-3 gap-5">
-                <div
-                  onClick={() => setActiveView('hr_interview')}
-                  className="bg-white rounded-3xl border-2 border-orange-200 border-b-[5px] border-b-orange-300 p-6 hover:-translate-y-0.5 transition cursor-pointer"
-                >
-                  <div className="w-11 h-11 rounded-2xl bg-saffron text-white flex items-center justify-center mb-3 border-b-2 border-saffron-dark">
-                    <Mic className="w-5 h-5" />
-                  </div>
-                  <div className="text-xs font-extrabold text-saffron uppercase mb-1">
-                    4 Qs • Live Audio HR Round
-                  </div>
-                  <h3 className="font-display text-lg font-bold text-ink">
-                    Live HR Interview
-                  </h3>
-                  <p className="text-sm font-semibold text-ink/60 mt-1">
-                    Answer spoken questions one by one and get a full scorecard with refined answers.
-                  </p>
-                </div>
-
-                <div
-                  onClick={() => setActiveView('writing')}
-                  className="bg-white rounded-3xl border-2 border-pink-200 border-b-[5px] border-b-pink-300 p-6 hover:-translate-y-0.5 transition cursor-pointer"
-                >
-                  <div className="w-11 h-11 rounded-2xl bg-coral text-white flex items-center justify-center mb-3 border-b-2 border-coral-dark">
-                    <PenLine className="w-5 h-5" />
-                  </div>
-                  <div className="text-xs font-extrabold text-coral uppercase mb-1">
-                    4 min • Unaided Writing
-                  </div>
-                  <h3 className="font-display text-lg font-bold text-ink">
-                    Upgrade a Manager Update
-                  </h3>
-                  <p className="text-sm font-semibold text-ink/60 mt-1">
-                    Write your draft first. We'll highlight hedging words and keep your own voice.
-                  </p>
-                </div>
-
-                <div
-                  onClick={() => setActiveView('leader')}
-                  className="bg-white rounded-3xl border-2 border-teal-200 border-b-[5px] border-b-teal-300 p-6 hover:-translate-y-0.5 transition cursor-pointer"
-                >
-                  <div className="w-11 h-11 rounded-2xl bg-mint text-white flex items-center justify-center mb-3 border-b-2 border-mint-dark">
-                    <Target className="w-5 h-5" />
-                  </div>
-                  <div className="text-xs font-extrabold text-mint uppercase mb-1">
-                    2 min • Quick Win
-                  </div>
-                  <h3 className="font-display text-lg font-bold text-ink">
-                    Say It Like a Leader
-                  </h3>
-                  <p className="text-sm font-semibold text-ink/60 mt-1">
-                    Replace "Sorry to bother you, I just wanted to ask..." with crisp phrasing.
-                  </p>
-                </div>
-              </div>
-            </section>
-
-            {/* Dynamic Roadmap Priorities */}
-            <section className="bg-white rounded-3xl border-2 border-ink/10 border-b-[5px] border-b-ink/15 p-6">
-              <h3 className="font-display text-xl font-bold text-ink mb-1">
-                Your Personalised Priority Mix
-              </h3>
-              <p className="text-sm font-semibold text-ink/60 mb-5">
-                Calculated dynamically from your goals, deadlines, and speaking comfort.
-              </p>
-
-              <div className="space-y-4">
-                {roadmap &&
-                  Object.entries(roadmap).map(([key, pct], idx) => (
-                    <div key={key}>
-                      <div className="flex justify-between text-sm font-bold mb-1.5">
-                        <span className="text-ink">{LABELS[key] || key}</span>
-                        <span className="text-saffron">{pct}%</span>
-                      </div>
-                      <div className="w-full h-3.5 bg-ink/10 rounded-full overflow-hidden p-0.5">
-                        <div
-                          className={`h-full rounded-full transition-all duration-500 ${
-                            BAR_COLORS[idx % BAR_COLORS.length]
-                          }`}
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-              </div>
-            </section>
-          </div>
+          <ProfileDashboard
+            user={user}
+            profile={profile}
+            roadmap={roadmap}
+            dashboardData={dashboardData}
+            loading={dashboardLoading}
+            onStartTrack={handleStartTrack}
+            onOpenJourney={() => setActiveView('journey')}
+            onOpenCelebration={(tk) => handleOpenCelebration(tk)}
+          />
         )}
       </main>
 
+      {/* Mobile Bottom Navigation */}
+      {showMainAppNav && (
+        <nav className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur border-t-2 border-ink/10 px-4 py-2 flex items-center justify-around">
+          <button
+            onClick={() => setActiveView('dashboard')}
+            className={`flex flex-col items-center gap-0.5 text-[11px] font-display font-bold cursor-pointer ${
+              activeView === 'dashboard' ? 'text-saffron' : 'text-ink-muted'
+            }`}
+          >
+            <LayoutDashboard className="w-5 h-5" />
+            Dashboard
+          </button>
+          <button
+            onClick={() => setActiveView('journey')}
+            className={`flex flex-col items-center gap-0.5 text-[11px] font-display font-bold cursor-pointer ${
+              activeView === 'journey' ? 'text-teal' : 'text-ink-muted'
+            }`}
+          >
+            <Compass className="w-5 h-5" />
+            My Journey
+          </button>
+          <button
+            onClick={() => setShowOnboarding(true)}
+            className="flex flex-col items-center gap-0.5 text-[11px] font-display font-bold text-ink-muted cursor-pointer"
+          >
+            <RotateCcw className="w-5 h-5" />
+            Goals
+          </button>
+        </nav>
+      )}
+
+      {/* Modals */}
       {showAuth && (
         <AuthModal
           onClose={() => setShowAuth(false)}
           onAuthSuccess={(loggedInUser) => {
-            setUser(loggedInUser);
             setShowAuth(false);
-            if (loggedInUser.profile) setProfile(loggedInUser.profile);
-            if (loggedInUser.roadmap) {
-              setRoadmap(loggedInUser.roadmap);
-              setActiveView('dashboard');
-            } else {
+            hydrateFromUser(loggedInUser);
+            if (!loggedInUser.profile) {
               setShowOnboarding(true);
+            } else {
+              setActiveView('dashboard');
             }
-            refreshUsage();
           }}
         />
       )}
@@ -352,11 +453,19 @@ export default function App() {
           user={user}
           onClose={() => setShowProfile(false)}
           onProfileUpdated={(updatedUser) => setUser(updatedUser)}
-          onEditGoals={() => {
-            setProfile(null);
-            setRoadmap(null);
-            setShowOnboarding(true);
-          }}
+          onEditGoals={() => setShowOnboarding(true)}
+        />
+      )}
+
+      {celebration && (
+        <GoalCompletionModal
+          trackKey={celebration.trackKey}
+          startingScore={celebration.startingScore}
+          finalScore={celebration.finalScore}
+          totalSessions={celebration.totalSessions}
+          onClose={() => setCelebration(null)}
+          onViewProgress={() => setActiveView('dashboard')}
+          onStartNextLevel={() => setShowOnboarding(true)}
         />
       )}
     </div>
